@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>캐릭터 판정소 · IP 흥행 점수</title>
+<style>
+  :root{
+    --paper:#F6F1E6; --paper2:#FFFDF7; --ink:#1D2126; --ink2:#5A6068; --line:#D9D1BF;
+    --coral:#E4572E; --teal:#20786F; --gold:#C79422; --shadow:0 1px 0 rgba(0,0,0,.06), 0 8px 24px rgba(58,44,20,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --paper:#16181C; --paper2:#1E2126; --ink:#EDE8DE; --ink2:#A7ADB6; --line:#33383F;
+           --coral:#FF7A4D; --teal:#5BC4B6; --gold:#E3B23C; --shadow:0 1px 0 rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);}
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper); color:var(--ink); font-family:Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+    font-size:15px; line-height:1.55; padding-bottom:calc(90px + env(safe-area-inset-bottom));
+    background-image:radial-gradient(circle at 12% -10%, rgba(228,87,46,.10), transparent 45%),
+                     radial-gradient(circle at 88% 8%, rgba(32,120,111,.10), transparent 40%);
+  }
+  header{padding:22px 18px 6px}
+  .kicker{font-family:'JetBrains Mono',ui-monospace,monospace; font-size:11px; letter-spacing:.18em; color:var(--coral); font-weight:700}
+  h1{font-family:'Do Hyeon',Pretendard,sans-serif; font-size:30px; line-height:1.15; margin:6px 0 4px; letter-spacing:-.5px}
+  .sub{color:var(--ink2); font-size:13px; margin:0}
+  main{max-width:680px; margin:0 auto; padding:0 14px}
+  @media (min-width:760px){ main{max-width:980px} }
+  .grid{display:grid; grid-template-columns:1fr; gap:14px}
+  @media (min-width:760px){ .grid{grid-template-columns:1fr 1fr; align-items:start} }
+  section.card{
+    background:var(--paper2); border:1px solid var(--line); border-radius:16px; padding:16px 15px 18px;
+    box-shadow:var(--shadow); margin-top:14px; min-width:0;
+  }
+  .step{display:flex; align-items:baseline; gap:8px; margin-bottom:10px}
+  .num{font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--coral); font-weight:700; letter-spacing:.08em}
+  h2{font-family:'Do Hyeon',sans-serif; font-size:19px; margin:0; font-weight:400; letter-spacing:-.2px}
+  .hint{color:var(--ink2); font-size:12.5px; margin:2px 0 12px}
+  .drop{
+    border:1.5px dashed var(--line); border-radius:12px; padding:20px 14px; text-align:center;
+    background:linear-gradient(180deg, rgba(228,87,46,.05), transparent); cursor:pointer; display:block;
+  }
+  .drop b{display:block; font-size:14px}
+  .drop span{font-size:12px; color:var(--ink2)}
+  input[type=file]{display:none}
+  #stageWrap{position:relative; margin-top:12px; display:none}
+  #stage{width:100%; height:auto; display:block; border-radius:12px; background:#fff; border:1px solid var(--line); touch-action:manipulation}
+  .tools{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+  button{font:inherit}
+  .btn{
+    border:1px solid var(--line); background:var(--paper2); color:var(--ink); border-radius:999px;
+    padding:7px 12px; font-size:12.5px; font-weight:600; cursor:pointer;
+  }
+  .btn[aria-pressed=true]{background:var(--ink); color:var(--paper2); border-color:var(--ink)}
+  .btn.accent{background:var(--coral); color:#fff; border-color:var(--coral)}
+  .btn.ghost{background:transparent}
+  .status{margin-top:9px; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--paper);
+          font-size:12.5px; line-height:1.45; font-weight:600}
+  .status.ok{border-color:rgba(32,120,111,.5); background:rgba(32,120,111,.10)}
+  .status.warn{border-color:rgba(228,87,46,.5); background:rgba(228,87,46,.10)}
+  .guide{margin:6px 0 0; font-size:12.5px; line-height:1.45; font-weight:700; color:var(--ink)}
+  .fields{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px}
+  .f{display:flex; flex-direction:column; gap:3px}
+  .f label{font-size:11.5px; color:var(--ink2); font-weight:600}
+  input[type=number]{
+    font-family:'JetBrains Mono',monospace; font-size:15px; padding:8px 9px; border:1px solid var(--line);
+    border-radius:9px; background:var(--paper); color:var(--ink); width:100%;
+  }
+  .chk{display:flex; align-items:flex-start; gap:9px; padding:8px 2px; border-bottom:1px dashed var(--line)}
+  .chk:last-child{border-bottom:0}
+  .chk input{margin-top:3px; width:18px; height:18px; accent-color:var(--coral); flex:0 0 auto}
+  .chk span{font-size:13px}
+  .chk small{display:block; color:var(--ink2); font-size:11.5px; line-height:1.35}
+  .seg{display:flex; gap:6px; margin-top:8px}
+  .seg .btn{flex:1; text-align:center}
+  .palette{display:flex; gap:4px; height:26px; border-radius:8px; overflow:hidden; margin-top:10px; border:1px solid var(--line)}
+  .palette i{display:block; height:100%}
+  .readout{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px}
+  .ro{background:var(--paper); border:1px solid var(--line); border-radius:10px; padding:8px 9px}
+  .ro b{display:block; font-family:'JetBrains Mono',monospace; font-size:17px; line-height:1.2}
+  .ro span{font-size:10.5px; color:var(--ink2)}
+  /* resultado */
+  #result{display:none}
+  .dial{display:flex; align-items:center; gap:16px; margin:2px 0 10px}
+  .dial svg{flex:0 0 auto}
+  .scoreTxt b{font-family:'Do Hyeon',sans-serif; font-size:40px; line-height:1; display:block}
+  .scoreTxt span{font-size:12px; color:var(--ink2)}
+  .verdict{font-size:13px; font-weight:700; margin-top:2px}
+  .bars{display:grid; gap:7px; margin:12px 0 4px}
+  .bar{display:grid; grid-template-columns:78px 1fr 42px; align-items:center; gap:8px; font-size:12px}
+  .track{height:9px; border-radius:99px; background:var(--line); overflow:hidden; display:flex}
+  .track i{display:block; height:100%; border-radius:99px}
+  .bar b{font-family:'JetBrains Mono',monospace; font-size:12px; text-align:right}
+  .sims{display:grid; gap:8px; margin-top:6px}
+  .sim{display:grid; grid-template-columns:26px 1fr auto; gap:9px; align-items:center; padding:9px 10px;
+       background:var(--paper); border:1px solid var(--line); border-radius:11px}
+  .sim .rk{font-family:'Do Hyeon',sans-serif; font-size:16px; color:var(--coral); text-align:center}
+  .sim b{font-size:13.5px; display:block; line-height:1.25}
+  .sim small{color:var(--ink2); font-size:11px; display:block}
+  .sim .y{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--teal); text-align:right}
+  ul.tips{margin:8px 0 0; padding-left:0; list-style:none; display:grid; gap:8px}
+  ul.tips li{display:grid; grid-template-columns:20px 1fr; gap:8px; font-size:13px}
+  ul.tips li i{font-style:normal; color:var(--gold); font-weight:800}
+  .pct{font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--ink2)}
+  .finish{position:fixed; left:0; right:0; bottom:0; padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+          background:linear-gradient(to top, var(--paper) 65%, transparent); display:flex; gap:8px; justify-content:center}
+  .finish .btn{padding:13px 20px; font-size:14px}
+  .hist{margin-top:10px; display:grid; gap:7px}
+  .hist .h{display:flex; justify-content:space-between; gap:8px; font-size:12.5px; padding:8px 10px;
+           border:1px solid var(--line); border-radius:10px; background:var(--paper)}
+  .hist .h b{font-family:'JetBrains Mono',monospace}
+  .empty{font-size:12.5px; color:var(--ink2)}
+  .tag{display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; background:rgba(32,120,111,.12); color:var(--teal); font-weight:700}
+  .tag.warn{background:rgba(228,87,46,.12); color:var(--coral)}
+  #stage{touch-action:none; -webkit-user-select:none; user-select:none}
+  .lbl{font-size:12px; color:var(--ink2); display:block}
+  hr.sep{height:0; border:0; border-top:1px solid var(--line); margin:14px 0 4px}
+  .finalBox{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--paper); margin-top:10px}
+  .finalBox .finalTxt{flex:0 0 auto; min-width:104px}
+  .finalBox .finalTxt b{font-family:'Do Hyeon',sans-serif; font-size:38px; line-height:1; display:block; color:var(--ink)}
+  .finalBox .bars{flex:1 1 200px; margin:0; min-width:0}
+  .simPanel{margin-top:6px}
+  .simPanel[hidden]{display:none}
+  .cbTools{display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 10px}
+  #cbSearch{flex:1 1 150px; min-width:0; font-family:Pretendard,-apple-system,sans-serif; font-size:14px; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--paper); color:var(--ink)}
+  #cbSort{flex:1 1 150px; min-width:0; font-family:Pretendard,-apple-system,sans-serif; font-size:13px; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--paper); color:var(--ink)}
+  .cbList{display:grid; gap:6px; margin-top:6px}
+  .cbRow{display:grid; grid-template-columns:28px 1fr auto; gap:8px; align-items:start; padding:9px 10px; border:1px solid var(--line); border-radius:11px; background:var(--paper); cursor:pointer}
+  .cbRow:active{opacity:.86}
+  .cbRow.open{border-color:var(--coral)}
+  .cbRank{font-family:'Do Hyeon',sans-serif; font-size:15px; color:var(--coral); text-align:center; line-height:1.25}
+  .cbMain{min-width:0}
+  .cbMain b{font-size:13.5px; display:block; line-height:1.3}
+  .cbMain small{display:block; color:var(--ink2); font-size:11px; line-height:1.4; margin-top:2px}
+  .cbDetail{display:none !important}
+  .cbRow.open .cbDetail{display:block !important}
+  .cbFinal{font-family:'JetBrains Mono',monospace; font-size:14px; font-weight:700; text-align:right; white-space:nowrap}
+  .cbFinal.none{color:var(--ink2); font-weight:400; font-size:11.5px; line-height:1.5}
+  .badge{display:inline-block; font-size:10px; padding:1px 6px; border-radius:999px; background:var(--paper2); border:1px solid var(--line); color:var(--ink2); margin-left:4px; vertical-align:1px; font-weight:600}
+  .tableWrap{overflow-x:auto; margin-top:8px; -webkit-overflow-scrolling:touch}
+  table.corr{width:100%; border-collapse:collapse; font-size:12px}
+  table.corr th, table.corr td{padding:7px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+  table.corr th{color:var(--ink2); font-weight:700; font-size:11px; white-space:nowrap}
+  table.corr td.num, table.corr th.num{text-align:right; font-family:'JetBrains Mono',monospace; white-space:nowrap}
+  table.corr tr.hi td{background:rgba(228,87,46,.07)}
+  table.corr td.ok{color:var(--teal); font-weight:700}
+  details.sens{margin-top:8px; font-size:12px; color:var(--ink2)}
+  details.sens summary{cursor:pointer; padding:6px 0; font-weight:700; color:var(--ink)}
+  .corrNote{font-size:11px; color:var(--ink2); margin:8px 0 0; line-height:1.45}
+  table.corr small{display:block; font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--ink2); line-height:1.35; word-break:keep-all}
+  .nowrap{white-space:nowrap}
+  @media (max-width:560px){
+    table.corr{font-size:11.5px}
+    table.corr th, table.corr td{padding:6px 4px}
+  }
+  table.corr td:first-child, table.corr th:first-child{white-space:nowrap}
+  footer{max-width:980px; margin:18px auto 0; padding:0 18px; color:var(--ink2); font-size:11.5px; line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">CHARACTER SCORE SHEET · 50 IP CODEBOOK</div>
+  <h1>캐릭터 판정소</h1>
+  <p class="sub">사진 한 장과 체크 몇 개로, 새 캐릭터의 외형 종합 점수와 최종 점수를 매깁니다. 코드북 최종2(2026-12-22) 50종·108명 설문 기준.</p>
+</header>
+
+<main>
+  <div class="grid">
+    <div>
+      <!-- 01 사진 -->
+      <section class="card">
+        <div class="step"><span class="num">01</span><h2>사진 올리기</h2></div>
+        <p class="hint">공식 소개 이미지(정면·전신 권장)를 쓰세요. 팬아트·굿즈 사진은 값이 흔들립니다.</p>
+        <label class="drop" for="file">
+          <b>캐릭터 이미지 선택</b>
+          <span>PNG(배경 투명)면 색 계산이 가장 정확합니다</span>
+        </label>
+        <input type="file" id="file" accept="image/*">
+        <div id="stageWrap">
+          <canvas id="stage"></canvas>
+          <div class="tools">
+            <button class="btn" id="modeA1" aria-pressed="true">정수리·턱·발끝 (3점)</button>
+            <button class="btn" id="modeEye" aria-pressed="false">눈 폭 (2점)</button>
+            <button class="btn" id="modeFace" aria-pressed="false">얼굴 폭 (2점)</button>
+            <button class="btn ghost" id="autoAgain">자동 인식 다시</button>
+            <button class="btn ghost" id="clearPts">선택 초기화·점 지우기</button>
+          </div>
+          <div class="status" id="autoStatus" hidden role="status" aria-live="polite"></div>
+          <p class="guide" id="modeGuide" aria-live="polite"></p>
+          <div class="readout">
+            <div class="ro"><b id="roA1">–</b><span>등신 (A1)</span></div>
+            <div class="ro"><b id="roA2">–</b><span>눈/얼굴 (A2)</span></div>
+            <div class="ro"><b id="roCol">–</b><span>색 수 (면적 1%↑)</span></div>
+          </div>
+          <div class="palette" id="palette"></div>
+          <p class="hint" style="margin:8px 0 0">점을 찍으면 위 버튼이 켜진 순서대로 채워집니다. 점을 길게 누르고 끌면 위치를 미세 조정할 수 있고, 숫자는 아래 칸에서 직접 고쳐도 됩니다.</p>
+        </div>
+      </section>
+
+      <!-- 02 측정값 -->
+      <section class="card">
+        <div class="step"><span class="num">02</span><h2>측정값</h2></div>
+        <p class="hint">이미지에서 쟀으면 자동으로 채워집니다. 없으면 아는 값만 넣으세요.</p>
+        <div class="fields">
+          <div class="f"><label>정수리 y(px)</label><input type="number" id="top" step="1" min="0"></div>
+          <div class="f"><label>턱 y(px)</label><input type="number" id="chin" step="1" min="0"></div>
+          <div class="f"><label>발끝 y(px)</label><input type="number" id="feet" step="1" min="0"></div>
+          <div class="f"><label>등신 = (발끝−정수리)/(턱−정수리)</label><input type="number" id="a1" step="0.01" placeholder="예: 2.10"></div>
+          <div class="f"><label>한쪽 눈 폭(px)</label><input type="number" id="eye" step="0.1" min="0"></div>
+          <div class="f"><label>얼굴 폭(px)</label><input type="number" id="face" step="0.1" min="0"></div>
+          <div class="f"><label>눈/얼굴 비율(A2)</label><input type="number" id="a2" step="0.001" readonly></div>
+          <div class="f"><label>주조색 비중(0~1)</label><input type="number" id="a6" step="0.01" min="0" max="1" placeholder="자동 계산"></div>
+          <div class="f"><label>색 수(1%↑)</label><input type="number" id="colors" step="1" min="1" max="16" placeholder="자동 계산"></div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <!-- 03 체크리스트 -->
+      <section class="card">
+        <div class="step"><span class="num">03</span><h2>베이비 스키마 · 비호감도 · 서사</h2></div>
+        <p class="hint">아기 얼굴 요소(3개)는 눈으로 보고, 비호감도는 7개 요소를 세어 <b>1+개수(최대 5)</b>로 매깁니다.</p>
+        <div class="chk"><input type="checkbox" id="a4a"><span>이마가 넓다<small>눈 위 끝~머리 꼭대기가 얼굴 세로의 1/3 이상</small></span></div>
+        <div class="chk"><input type="checkbox" id="a4b"><span>얼굴이 둥글고 넓다<small>각진 턱이 없고 가로 ≥ 세로</small></span></div>
+        <div class="chk"><input type="checkbox" id="a4c"><span>코·입이 작다<small>없거나 입 폭이 얼굴 폭의 1/4 이하</small></span></div>
+        <div style="height:10px"></div>
+        <p class="hint" style="margin:0 0 2px"><b style="color:var(--coral)">비호감도 요소</b> — 해당하는 것을 모두 고르세요</p>
+        <div id="uglyList"></div>
+        <div class="status" id="uglyStatus" role="status" aria-live="polite" style="margin-top:6px"></div>
+        <div style="height:10px"></div>
+        <p class="hint" style="margin:0 0 6px"><b>원작 서사</b> <span style="font-weight:400">(참고 정보 · 점수에는 반영되지 않음)</span></p>
+        <div class="seg" id="segS1">
+          <button class="btn" data-s1="0" aria-pressed="true">없음</button>
+          <button class="btn" data-s1="1" aria-pressed="false">짧은 서사</button>
+          <button class="btn" data-s1="2" aria-pressed="false">장편</button>
+        </div>
+        <p class="hint" style="margin:12px 0 6px"><b>신작·대형 캠페인 예정</b> (2년 내 · 참고 정보 · 점수에는 반영되지 않음)</p>
+        <div class="seg" id="segAD">
+          <button class="btn" data-ad="0" aria-pressed="true">없음</button>
+          <button class="btn" data-ad="1" aria-pressed="false">있음</button>
+        </div>
+      </section>
+
+      <!-- 04 결과 -->
+      <section class="card" id="result">
+        <div class="step"><span class="num">04</span><h2>판정 결과</h2></div>
+
+        <div class="dial">
+          <svg width="118" height="118" viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="11"/>
+            <circle id="ring" cx="60" cy="60" r="50" fill="none" stroke="var(--coral)" stroke-width="11"
+                    stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"
+                    transform="rotate(-90 60 60)"/>
+          </svg>
+          <div class="scoreTxt">
+            <span class="lbl">외형 종합 점수 (0~100)</span>
+            <b id="lookScore">–</b>
+            <div class="verdict" id="lookLevel"></div>
+          </div>
+        </div>
+        <p class="pct" id="lookPct"></p>
+        <div class="bars" id="lookBars"></div>
+        <p class="pct" id="lookFormula">외형 종합 = (등신 점수×0.30 + 베이비스키마 점수×0.20 + 주조색 점수×0.10) ÷ 0.60</p>
+
+        <hr class="sep">
+        <p class="hint" style="margin:10px 0 4px"><b>최종 점수 (100점) — 검색 가정 시뮬레이션</b></p>
+        <p class="hint" style="margin:0 0 8px">신규 캐릭터는 검색값이 없습니다. 상관분석에서 외형만으로 검색을 예측하는 회귀는 유의하지 않았습니다 — 아래 최종 점수는 <b>예측이 아니라 가정·참고값</b>입니다.</p>
+        <div class="seg" id="segSim">
+          <button class="btn" data-sim="similar" aria-pressed="true">① 닮은 IP 3종 평균</button>
+          <button class="btn" data-sim="manual" aria-pressed="false">② 검색값 직접 입력</button>
+        </div>
+        <div class="simPanel" id="simSimilar">
+          <p class="pct" id="simSimilarNote" style="margin-top:6px"></p>
+        </div>
+        <div class="simPanel" id="simManual" hidden>
+          <div class="fields" style="margin-top:8px">
+            <div class="f"><label>평소 검색 환산값 (피카츄=100)</label><input type="number" id="simBase" inputmode="decimal" step="0.1" min="0" placeholder="예: 100"></div>
+            <div class="f"><label>최근 화제성 환산값 (피카츄=100)</label><input type="number" id="simRec" inputmode="decimal" step="0.1" min="0" placeholder="예: 100"></div>
+          </div>
+          <p class="pct" id="simManualNote" style="margin-top:4px"></p>
+        </div>
+
+        <div class="finalBox">
+          <div class="finalTxt">
+            <span class="lbl">최종 점수 (100점)</span>
+            <b id="finalScore">–</b>
+            <div class="verdict" id="finalLevel"></div>
+          </div>
+          <div class="bars" id="finalBars"></div>
+        </div>
+        <p class="pct" id="totalNote"></p>
+
+        <hr class="sep">
+        <p class="hint" style="margin:6px 0 4px"><b>닮은 기존 IP Top 3</b> — 등신·BF·색 수·비호감도·주조색 비중 z-거리 (코드북 최종2)</p>
+        <div class="sims" id="sims"></div>
+        <hr class="sep">
+        <p class="hint" style="margin:6px 0 2px"><b>코드북 최종2 기준 개선 제안</b></p>
+        <ul class="tips" id="tips"></ul>
+      </section>
+
+      <!-- 05 기록 -->
+      <section class="card">
+        <div class="step"><span class="num">05</span><h2>판정 기록</h2></div>
+        <div class="f" style="margin-bottom:8px"><label>캐릭터 이름(선택)</label><input type="text" id="cname" placeholder="예: 시안 A" style="font-family:Pretendard;font-size:14px;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink)"></div>
+        <p class="hint">이 기기에 저장됩니다. 탭하면 그 값이 다시 채워집니다.</p>
+        <div class="hist" id="hist"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 06 코드북 -->
+  <section class="card" id="codebook">
+    <div class="step"><span class="num">06</span><h2>코드북 최종2 · 50종 순위표</h2></div>
+    <p class="hint">2026-12-22 <b>코트북 최종2.xlsx</b> 기준 · 최종 점수는 디자인 참고 사례 선정용이며 가설 검증에는 쓰지 않습니다. 행을 누르면 상세 값이 펼쳐집니다.</p>
+    <div class="cbTools">
+      <input type="search" id="cbSearch" placeholder="캐릭터 이름 검색" aria-label="캐릭터 검색">
+      <select id="cbSort" aria-label="정렬 기준">
+        <option value="final">최종 점수순</option>
+        <option value="look">외형 종합순</option>
+        <option value="a1">등신 점수순</option>
+        <option value="bf">베이비스키마 점수순</option>
+        <option value="col">주조색 점수순</option>
+        <option value="base">평소 검색 점수순</option>
+        <option value="rec">최근 화제성 점수순</option>
+        <option value="colors">색 수 많은 순</option>
+        <option value="ugly">비호감도 높은 순</option>
+        <option value="name">이름순</option>
+      </select>
+    </div>
+    <div class="cbList" id="cbList"></div>
+    <div style="height:8px"></div>
+    <button class="btn" id="cbToggle">전체 50종 펼치기</button>
+    <p class="pct" id="cbNote"></p>
+  </section>
+
+  <!-- 07 상관분석 -->
+  <section class="card" id="corr">
+    <div class="step"><span class="num">07</span><h2>상관분석 요약 (스피어만 ρ)</h2></div>
+    <p class="hint">결과변수 = 검색 관심도(평소 검색 점수 70% + 최근 화제성 30%) · 판정 기준은 결과를 보기 전에 정한 그대로 · <b>상관은 인과가 아닙니다.</b></p>
+    <div class="tableWrap">
+      <table class="corr">
+        <thead><tr><th>구분</th><th>설명변수 <small>n · 95% CI</small></th><th class="num">ρ</th><th class="num">p</th><th>판정</th></tr></thead>
+        <tbody>
+          <tr class="hi"><td>H1</td><td>색 수 (면적 1% 기준)<small>n=50 · −0.328 ~ 0.247</small></td><td class="num">−0.034</td><td class="num">0.807</td><td class="nowrap">관계 확인 안 됨</td></tr>
+          <tr class="hi"><td>H2</td><td>등신 점수<small>n=50 · −0.296 ~ 0.305</small></td><td class="num">0.004</td><td class="num">0.975</td><td class="nowrap">관계 확인 안 됨</td></tr>
+          <tr class="hi"><td>H3</td><td>비호감도 (검수 전)<small>n=50 · −0.256 ~ 0.273</small></td><td class="num">0.004</td><td class="num">0.976</td><td class="nowrap">관계 확인 안 됨</td></tr>
+          <tr><td>보조</td><td>베이비스키마 지수<small>n=48 · −0.169 ~ 0.421</small></td><td class="num">0.142</td><td class="num">0.327</td><td class="nowrap">방향만 일치</td></tr>
+          <tr><td>보조</td><td>주조색 비중<small>n=50 · −0.362 ~ 0.192</small></td><td class="num">−0.080</td><td class="num">0.580</td><td class="nowrap">관계 확인 안 됨</td></tr>
+          <tr><td>보조</td><td>서사 평점 (10점 환산)<small>n=40 · −0.397 ~ 0.287</small></td><td class="num">−0.064</td><td class="num">0.705</td><td class="nowrap">관계 확인 안 됨</td></tr>
+          <tr><td>참고</td><td>조사 기간 신작·노출 강도 (1~10)<small>n=48 · 0.128 ~ 0.658</small></td><td class="num">0.426</td><td class="num">0.001</td><td class="ok nowrap">지지</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <details class="sens">
+      <summary>민감도 분석 펼치기 (플랫폼형 제외 · 이미지 기준 섞인 11종 제외 · 신작·노출 통제)</summary>
+      <div class="tableWrap">
+        <table class="corr">
+          <thead><tr><th>구분</th><th>표본 · 통제 <small>n · 95% CI</small></th><th class="num">ρ</th><th class="num">p</th><th>판정</th></tr></thead>
+          <tbody>
+            <tr><td>H1</td><td>45종 (플랫폼형 제외)<small>n=45 · −0.407 ~ 0.238</small></td><td class="num">−0.080</td><td class="num">0.597</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H1</td><td>이미지 기준 섞인 11종 제외<small>n=39 · −0.427 ~ 0.253</small></td><td class="num">−0.085</td><td class="num">0.610</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H1</td><td>50종 전체 · 신작·노출 통제<small>n=48 · −0.406 ~ 0.217</small></td><td class="num">−0.097</td><td class="num">0.518</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H2</td><td>45종 (플랫폼형 제외)<small>n=45 · −0.208 ~ 0.390</small></td><td class="num">0.086</td><td class="num">0.577</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H2</td><td>이미지 기준 섞인 11종 제외<small>n=39 · −0.266 ~ 0.406</small></td><td class="num">0.079</td><td class="num">0.616</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H2</td><td>50종 전체 · 신작·노출 통제<small>n=48 · −0.257 ~ 0.390</small></td><td class="num">0.065</td><td class="num">0.684</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H2</td><td>타요(대입값) 제외<small>n=49 · −0.274 ~ 0.322</small></td><td class="num">0.021</td><td class="num">0.883</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H3</td><td>45종 (플랫폼형 제외)<small>n=45 · −0.275 ~ 0.283</small></td><td class="num">0.004</td><td class="num">0.982</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H3</td><td>이미지 기준 섞인 11종 제외<small>n=39 · −0.280 ~ 0.307</small></td><td class="num">0.008</td><td class="num">0.948</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>H3</td><td>50종 전체 · 신작·노출 통제<small>n=48 · −0.322 ~ 0.215</small></td><td class="num">−0.058</td><td class="num">0.699</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>보조</td><td>베이비스키마 지수 · 45종<small>n=43 · −0.042 ~ 0.499</small></td><td class="num">0.251</td><td class="num">0.099</td><td class="nowrap">방향만 일치</td></tr>
+            <tr><td>보조</td><td>베이비스키마 지수 · 이미지 기준 제외<small>n=39 · −0.040 ~ 0.519</small></td><td class="num">0.260</td><td class="num">0.111</td><td class="nowrap">방향만 일치</td></tr>
+            <tr><td>보조</td><td>주조색 비중 · 45종<small>n=45 · −0.320 ~ 0.267</small></td><td class="num">−0.024</td><td class="num">0.882</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>보조</td><td>주조색 비중 · 이미지 기준 제외<small>n=39 · −0.340 ~ 0.345</small></td><td class="num">−0.024</td><td class="num">0.877</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>보조</td><td>서사 평점 · 45종<small>n=40 · −0.377 ~ 0.297</small></td><td class="num">−0.064</td><td class="num">0.689</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>보조</td><td>서사 평점 · 이미지 기준 제외<small>n=35 · −0.389 ~ 0.319</small></td><td class="num">−0.035</td><td class="num">0.839</td><td class="nowrap">관계 확인 안 됨</td></tr>
+            <tr><td>참고</td><td>신작·노출 강도 · 45종<small>n=43 · 0.019 ~ 0.597</small></td><td class="num">0.338</td><td class="num">0.022</td><td class="ok nowrap">지지</td></tr>
+            <tr><td>참고</td><td>신작·노출 강도 · 이미지 기준 제외<small>n=38 · −0.086 ~ 0.578</small></td><td class="num">0.278</td><td class="num">0.082</td><td class="nowrap">방향만 일치</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <p class="corrNote">계산: Python(numpy) · 같은 값은 평균 순위 · 95% CI = 부트스트랩 2,000회 백분위 · p = 순열검정 2,000회(양측), 시드 20261222 · 통제 = 순위로 바꾼 뒤 신작·노출 강도를 뺀 편상관.<br>
+    “이미지 기준 섞인 11종” = 색을 잰 이미지와 등신·눈을 잰 이미지가 다른 행(조원 v5.1 8종 + 위키백과 이미지로 등신을 잰 스퀴시멜로우·레고·트랜스포머). 아이보리 줄이 주 결과(50종, 통제 없음)이고 나머지는 민감도입니다. 참고 줄(신작·노출 강도)은 가설이 아니라 통제변수가 검색과 관계있는지 확인용입니다.</p>
+  </section>
+
+</main>
+
+<div class="finish">
+  <button class="btn accent" id="calc">판정하기</button>
+  <button class="btn" id="save">기록에 저장</button>
+</div>
+
+<footer>
+  측정 기준 — <b>2026-12-22 코트북 최종2.xlsx</b> 기준 · <b>50종 전체 v5.1 이미지 색 수</b>(캐릭터 면적 1% 이상인 색 구간 수, HSV 12구간+흰·회·검) ·
+  등신=정수리·턱·발끝(귀·모자 제외) · 눈/얼굴=한쪽 눈 폭÷같은 높이 얼굴 폭 · 베이비스키마 지수 BF=(z(눈/얼굴)+z(아기 얼굴 요소 합 0~3))÷2, 고정 평균·모표준편차(47종·48종) 사용 ·
+  주조색 비중=가장 넓은 색÷캐릭터 면적, 기준 B 시안 72.8% · 등신·BF·주조색은 구간 계단식 점수표(선형 보간 아님) ·
+  검색 관심도=<b>네이버 데이터랩 50% + Google Trends(대한민국) 50%</b>, 평소 2024-10~2026-06·최근 2026-07~09, 피카츄 24개월 중앙값=100 환산, 구간 사이 직선 비례(0→0·1→10·5→20·10→30·25→40·50→50·100→60·200→80·400↑→100) ·
+  최종 점수=등신 30% + 베이비스키마 20% + 주조색 10% + 평소 검색 28% + 최근 화제성 12% · 외형 종합=(등신 30% + 베이비스키마 20% + 주조색 10%) ÷ 60% ·
+  수준 이름 85↑ 매우 높음 · 70↑ 높음 · 50↑ 보통 · 30↑ 낮음 · 30 미만 매우 낮음 · 비호감도=1 + 7요소(이빨·눈·비대칭·입·비율·질감·신체 부위) 해당 수(최대 5).
+  최종 점수는 디자인 참고 사례 선정용이며, 가설 검증(상관분석)에는 쓰지 않습니다. 상관은 인과가 아닙니다.
+</footer>
+
+<script>
+// ===== 코드북 최종2 (2026-12-22) 조사값 시트 50종 =====
+// 필드: no, name, short, unit, rep, a1(등신), a2(눈/얼굴), bf(베이비스키마 지수), eyeFeat(아기 얼굴 요소 합 0~3),
+//       colors1pct(색 수 1%), domColor(주조색), domShare(주조색 비중), ugly(비호감도), uglyEl(7요소 체크 0/1),
+//       nar(서사 수준 1·5·10), exp(조사 기간 신작·노출 강도 1~10), story(서사 평점 10점),
+//       y_base_n / y_base_g (네이버·구글 평소 환산), y_rec_n / y_rec_g (네이버·구글 최근 환산),
+//       s_a1 / s_bf / s_col (등신·베이비스키마·주조색 점수), s_base / s_rec (평소 검색·최근 화제성 점수),
+//       s_look(외형 종합 0~100), s_final(최종 점수 0~100), rank(최종 순위), miss(결측 사유)
+const DATA = [{"no":1,"name":"라부부(LABUBU)","short":"라부부","unit":"개별","rep":"라부부","a1":2.33,"a2":0.25,"bf":-0.301,"eyeFeat":1,"colors1pct":4,"domColor":"빨강","domShare":0.7396,"ugly":5,"uglyEl":[1,0,0,1,0,1,0],"nar":5,"exp":8.5,"story":null,"y_base_n":127.70913559354,"y_base_g":15.338441890166,"y_rec_n":68.0999334387893,"y_rec_g":12.5798212005109,"s_a1":85,"s_bf":50,"s_col":100,"s_base":49.55,"s_rec":42.67,"s_look":75.8,"s_final":64.49,"rank":9,"miss":null},{"no":2,"name":"팝마트 기타 캐릭터(몰리·스컬판다·디무 등)","short":"몰리·팝마트","unit":"대표 지정","rep":"몰리 (잠정 — 대표성 비교 전)","a1":3.29,"a2":0.293,"bf":1.113,"eyeFeat":3,"colors1pct":8,"domColor":"초록","domShare":0.2381,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":1,"exp":8.5,"story":null,"y_base_n":14.4747727621825,"y_base_g":33.1034482758621,"y_rec_n":11.1704263420707,"y_rec_g":28.448275862069,"s_a1":50,"s_bf":85,"s_col":0,"s_base":38.11,"s_rec":36.08,"s_look":53.3,"s_final":47,"rank":30,"miss":null},{"no":3,"name":"소니엔젤(Sonny Angel)","short":"소니엔젤","unit":"개별","rep":"소니엔젤","a1":3.14,"a2":0.235,"bf":0.215,"eyeFeat":2,"colors1pct":4,"domColor":"주황","domShare":0.4038,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":1,"exp":8.5,"story":null,"y_base_n":28.8837927494092,"y_base_g":0,"y_rec_n":17.4756862945886,"y_rec_g":0,"s_a1":50,"s_bf":50,"s_col":30,"s_base":20.78,"s_rec":17.49,"s_look":46.7,"s_final":35.92,"rank":38,"miss":null},{"no":4,"name":"베어브릭(BE@RBRICK)","short":"베어브릭","unit":"플랫폼형","rep":"베어브릭","a1":2.73,"a2":0.177,"bf":-0.087,"eyeFeat":2,"colors1pct":2,"domColor":"회색","domShare":0.9665,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":null,"exp":8.5,"story":null,"y_base_n":38.7380856780216,"y_base_g":3.44827586206897,"y_rec_n":22.767706764182,"y_rec_g":1.72413793103448,"s_a1":70,"s_bf":50,"s_col":50,"s_base":30.81,"s_rec":25.16,"s_look":60,"s_final":47.65,"rank":29,"miss":null},{"no":5,"name":"카카오프렌즈(라이언·춘식이 등)","short":"카카오프렌즈","unit":"대표 지정","rep":"라이언 (잠정 — 대표성 비교 전)","a1":1.81,"a2":0.064,"bf":-0.082,"eyeFeat":3,"colors1pct":6,"domColor":"주황","domShare":0.7527,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":5,"exp":8.5,"story":null,"y_base_n":74.6955796609986,"y_base_g":15.3239436619718,"y_rec_n":47.6077197884389,"y_rec_g":13.5211267605634,"s_a1":100,"s_bf":50,"s_col":100,"s_base":44.24,"s_rec":40.7,"s_look":83.3,"s_final":67.27,"rank":7,"miss":null},{"no":6,"name":"라인프렌즈 — 브라운","short":"브라운","unit":"개별","rep":"브라운","a1":2.07,"a2":0.072,"bf":-0.04,"eyeFeat":3,"colors1pct":2,"domColor":"주황","domShare":0.7692,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":8.5,"story":6.7,"y_base_n":1.0225697810523,"y_base_g":0,"y_rec_n":0.927781009213181,"y_rec_g":0,"s_a1":100,"s_bf":50,"s_col":100,"s_base":5.03,"s_rec":4.64,"s_look":83.3,"s_final":51.97,"rank":23,"miss":null},{"no":7,"name":"뽀로로","short":"뽀로로","unit":"개별","rep":"뽀로로","a1":1.76,"a2":0.259,"bf":0.341,"eyeFeat":2,"colors1pct":5,"domColor":"하늘","domShare":0.3261,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":10,"story":5.9,"y_base_n":243.379001460676,"y_base_g":96.5988523735003,"y_rec_n":194.240414566691,"y_rec_g":95.7537819509651,"s_a1":100,"s_bf":50,"s_col":15,"s_base":71.83,"s_rec":69,"s_look":69.2,"s_final":69.89,"rank":3,"miss":null},{"no":8,"name":"펭수","short":"펭수","unit":"개별","rep":"펭수","a1":4.71,"a2":0.145,"bf":-0.849,"eyeFeat":1,"colors1pct":5,"domColor":"흰색","domShare":0.3636,"ugly":2,"uglyEl":[0,0,0,1,0,0,0],"nar":5,"exp":1,"story":null,"y_base_n":23.9428034964174,"y_base_g":8.45070422535211,"y_rec_n":24.687998765397,"y_rec_g":10.7042253521127,"s_a1":30,"s_bf":30,"s_col":15,"s_base":33.1,"s_rec":35.13,"s_look":27.5,"s_final":29.98,"rank":44,"miss":null},{"no":9,"name":"아기상어 — 핑크퐁","short":"아기상어","unit":"대표 지정","rep":"아기상어 (잠정 — 대표성 비교 전)","a1":1.88,"a2":0.248,"bf":0.283,"eyeFeat":2,"colors1pct":4,"domColor":"노랑","domShare":0.5528,"ugly":3,"uglyEl":[1,0,0,1,0,0,0],"nar":10,"exp":8.5,"story":3.3,"y_base_n":55.39837496572,"y_base_g":10.7042253521127,"y_rec_n":51.1039236199851,"y_rec_g":13.5211267605634,"s_a1":100,"s_bf":50,"s_col":50,"s_base":40.77,"s_rec":41.28,"s_look":75,"s_final":61.37,"rank":10,"miss":null},{"no":10,"name":"잔망루피","short":"잔망루피","unit":"개별","rep":"잔망루피","a1":1.69,"a2":0.143,"bf":-0.859,"eyeFeat":1,"colors1pct":4,"domColor":"빨강","domShare":0.8455,"ugly":2,"uglyEl":[1,0,0,0,0,0,0],"nar":10,"exp":8.5,"story":5.9,"y_base_n":89.3826157997957,"y_base_g":14.6478873239437,"y_rec_n":84.9972249224583,"y_rec_g":14.0845070422535,"s_a1":85,"s_bf":30,"s_col":70,"s_base":45.49,"s_rec":44.86,"s_look":64.2,"s_final":56.62,"rank":18,"miss":null},{"no":11,"name":"꼬마버스 타요","short":"타요","unit":"개별","rep":"타요","a1":2.28,"a2":0.185,"bf":-0.64,"eyeFeat":1,"colors1pct":6,"domColor":"하늘","domShare":0.4888,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":9.7,"story":5.5,"y_base_n":8.49289341023746,"y_base_g":0.901408450704225,"y_rec_n":7.31066513750762,"y_rec_g":1.12676056338028,"s_a1":85,"s_bf":30,"s_col":50,"s_base":18,"s_rec":17.47,"s_look":60.8,"s_final":43.64,"rank":32,"miss":null},{"no":12,"name":"몰랑(Molang)","short":"몰랑","unit":"개별","rep":"몰랑","a1":2.14,"a2":0.066,"bf":-0.071,"eyeFeat":3,"colors1pct":3,"domColor":"흰색","domShare":0.9034,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":5,"exp":null,"story":8.2,"y_base_n":17.2080946236454,"y_base_g":1.35211267605634,"y_rec_n":13.7321277861272,"y_rec_g":0.845070422535211,"s_a1":100,"s_bf":50,"s_col":50,"s_base":22.84,"s_rec":20.47,"s_look":75,"s_final":53.85,"rank":21,"miss":null},{"no":13,"name":"헬로카봇","short":"헬로카봇","unit":"대표 지정","rep":"빨간 SUV 변신 로봇 (잠정 — 캐릭터명 팀 확인, 대표성 비교 전)","a1":5.64,"a2":0.333,"bf":0.132,"eyeFeat":1,"colors1pct":8,"domColor":"빨강","domShare":0.4374,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":9.7,"story":6.9,"y_base_n":72.2629157574326,"y_base_g":15.7746478873239,"y_rec_n":55.1305954714019,"y_rec_g":14.0845070422535,"s_a1":15,"s_bf":50,"s_col":30,"s_base":44.15,"s_rec":41.87,"s_look":29.2,"s_final":34.89,"rank":40,"miss":null},{"no":14,"name":"산리오 캐릭터(헬로키티·쿠로미·마이멜로디 등)","short":"산리오(헬로키티)","unit":"대표 지정","rep":"헬로키티","a1":1.81,"a2":0.072,"bf":-0.04,"eyeFeat":3,"colors1pct":4,"domColor":"흰색","domShare":0.6599,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":8.5,"story":6.8,"y_base_n":142.79038295606,"y_base_g":68.2629107981221,"y_rec_n":90.2920161026823,"y_rec_g":59.3835956917979,"s_a1":100,"s_bf":50,"s_col":85,"s_base":61.11,"s_rec":54.97,"s_look":80.8,"s_final":72.21,"rank":1,"miss":null},{"no":15,"name":"포켓몬 — 피카츄","short":"피카츄","unit":"개별","rep":"피카츄","a1":2.66,"a2":0.19,"bf":-0.019,"eyeFeat":2,"colors1pct":5,"domColor":"노랑","domShare":0.8891,"ugly":1,"uglyEl":null,"nar":10,"exp":9.1,"story":7.6,"y_base_n":96.0594146386157,"y_base_g":96.551724137931,"y_rec_n":124.233400792806,"y_rec_g":136.206896551724,"s_a1":70,"s_bf":50,"s_col":50,"s_base":59.26,"s_rec":66.04,"s_look":60,"s_final":60.52,"rank":12,"miss":null},{"no":16,"name":"디지몬 — 아구몬","short":"아구몬","unit":"개별","rep":"아구몬","a1":2.78,"a2":0.204,"bf":-1.136,"eyeFeat":0,"colors1pct":8,"domColor":"주황","domShare":0.3657,"ugly":3,"uglyEl":[1,0,0,0,0,1,0],"nar":10,"exp":9.7,"story":7.4,"y_base_n":13.3456263329642,"y_base_g":5.85915492957747,"y_rec_n":15.9728027311109,"y_rec_g":4.95774647887324,"s_a1":70,"s_bf":15,"s_col":15,"s_base":26.97,"s_rec":26.94,"s_look":42.5,"s_final":36.28,"rank":37,"miss":null},{"no":17,"name":"도라에몽","short":"도라에몽","unit":"개별","rep":"도라에몽","a1":1.82,"a2":0.213,"bf":-0.494,"eyeFeat":1,"colors1pct":6,"domColor":"흰색","domShare":0.6348,"ugly":2,"uglyEl":[0,0,0,1,0,0,0],"nar":10,"exp":10,"story":8.2,"y_base_n":127.752240902199,"y_base_g":67.0422535211268,"y_rec_n":111.572275094034,"y_rec_g":65.9154929577465,"s_a1":100,"s_bf":50,"s_col":85,"s_base":59.48,"s_rec":57.75,"s_look":80.8,"s_final":72.08,"rank":2,"miss":null},{"no":18,"name":"짱구(크레용신짱)","short":"짱구","unit":"개별","rep":"짱구","a1":2.47,"a2":0.246,"bf":0.273,"eyeFeat":2,"colors1pct":5,"domColor":"주황","domShare":0.3894,"ugly":2,"uglyEl":[0,0,0,0,1,0,0],"nar":10,"exp":10,"story":8.4,"y_base_n":100.843756699173,"y_base_g":38.5185185185185,"y_rec_n":71.2423602087736,"y_rec_g":29.6296296296296,"s_a1":85,"s_bf":50,"s_col":30,"s_base":52.79,"s_rec":48.05,"s_look":64.2,"s_final":59.05,"rank":17,"miss":null},{"no":19,"name":"치이카와","short":"치이카와","unit":"개별","rep":"치이카와","a1":1.7,"a2":0.116,"bf":0.189,"eyeFeat":3,"colors1pct":3,"domColor":"흰색","domShare":0.8569,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":5,"exp":10,"story":8.3,"y_base_n":127.408661565452,"y_base_g":44.4444444444444,"y_rec_n":340.175873790868,"y_rec_g":195.555555555556,"s_a1":85,"s_bf":50,"s_col":70,"s_base":56.63,"s_rec":86.56,"s_look":70.8,"s_final":68.74,"rank":5,"miss":null},{"no":20,"name":"나루토","short":"나루토","unit":"개별","rep":"나루토","a1":6.91,"a2":0.276,"bf":0.429,"eyeFeat":2,"colors1pct":7,"domColor":"주황","domShare":0.4452,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":1,"story":8.4,"y_base_n":94.1039405354088,"y_base_g":154.074074074074,"y_rec_n":93.2198466135545,"y_rec_g":140.740740740741,"s_a1":0,"s_bf":50,"s_col":30,"s_base":64.82,"s_rec":63.4,"s_look":21.7,"s_final":38.76,"rank":34,"miss":null},{"no":21,"name":"드래곤볼 — 손오공","short":"손오공","unit":"개별","rep":"손오공","a1":7.18,"a2":0.25,"bf":-0.301,"eyeFeat":1,"colors1pct":8,"domColor":"주황","domShare":0.6137,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":9.7,"story":8.5,"y_base_n":3.95814932103952,"y_base_g":0,"y_rec_n":4.20804699225174,"y_rec_g":0,"s_a1":0,"s_bf":50,"s_col":70,"s_base":8.7,"s_rec":9.01,"s_look":28.3,"s_final":20.52,"rank":48,"miss":null},{"no":22,"name":"원피스 — 루피","short":"루피","unit":"개별","rep":"루피","a1":7.75,"a2":0.299,"bf":-0.045,"eyeFeat":1,"colors1pct":6,"domColor":"주황","domShare":0.3827,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":9.7,"story":9,"y_base_n":22.0656771293364,"y_base_g":10.8882521489971,"y_rec_n":18.4565228318864,"y_rec_g":10.0859598853868,"s_a1":0,"s_bf":50,"s_col":30,"s_base":34.32,"s_rec":32.85,"s_look":21.7,"s_final":26.55,"rank":45,"miss":null},{"no":23,"name":"귀멸의 칼날 — 탄지로","short":"탄지로","unit":"개별","rep":"탄지로","a1":5.63,"a2":0.277,"bf":0.435,"eyeFeat":2,"colors1pct":6,"domColor":"검정","domShare":0.4072,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":10,"story":8.5,"y_base_n":39.9712053161016,"y_base_g":29.7994269340974,"y_rec_n":34.4490190511398,"y_rec_g":29.2263610315186,"s_a1":15,"s_bf":50,"s_col":30,"s_base":43.95,"s_rec":42.74,"s_look":29.2,"s_final":34.93,"rank":39,"miss":null},{"no":24,"name":"세일러문","short":"세일러문","unit":"개별","rep":"세일러문","a1":7.07,"a2":0.29,"bf":0.502,"eyeFeat":2,"colors1pct":7,"domColor":"흰색","domShare":0.4231,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":2,"story":7.7,"y_base_n":45.1725266317258,"y_base_g":15.4727793696275,"y_rec_n":36.2223956198123,"y_rec_g":15.1289398280802,"s_a1":0,"s_bf":70,"s_col":30,"s_base":40.86,"s_rec":38.95,"s_look":28.3,"s_final":33.11,"rank":41,"miss":null},{"no":25,"name":"명탐정 코난","short":"코난","unit":"개별","rep":"코난","a1":3.31,"a2":0.228,"bf":0.179,"eyeFeat":2,"colors1pct":6,"domColor":"주황","domShare":0.4522,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":10,"story":8.5,"y_base_n":115.422113043823,"y_base_g":49.7247036350357,"y_rec_n":124.960871844815,"y_rec_g":46.1275914377212,"s_a1":50,"s_bf":50,"s_col":30,"s_base":56.49,"s_rec":56.72,"s_look":46.7,"s_final":50.62,"rank":27,"miss":null},{"no":26,"name":"토토로(스튜디오 지브리)","short":"토토로","unit":"개별","rep":"토토로","a1":3.42,"a2":0.173,"bf":-0.108,"eyeFeat":2,"colors1pct":3,"domColor":"회색","domShare":0.4783,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":8.5,"story":8.1,"y_base_n":86.1036682100218,"y_base_g":19.1549295774648,"y_rec_n":60.15005075937,"y_rec_g":19.7183098591549,"s_a1":50,"s_bf":50,"s_col":50,"s_base":46.66,"s_rec":44.25,"s_look":50,"s_final":48.37,"rank":28,"miss":null},{"no":27,"name":"스파이 패밀리 — 아냐 포저","short":"아냐","unit":"개별","rep":"아냐","a1":3.63,"a2":0.272,"bf":-0.186,"eyeFeat":1,"colors1pct":8,"domColor":"빨강","domShare":0.3692,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":9.7,"story":8.2,"y_base_n":8.08365631253133,"y_base_g":0.563380281690141,"y_rec_n":5.67118620094502,"y_rec_g":0,"s_a1":50,"s_bf":50,"s_col":15,"s_base":15.9,"s_rec":10.67,"s_look":44.2,"s_final":32.23,"rank":43,"miss":null},{"no":28,"name":"디즈니 클래식 캐릭터(미키마우스·스티치·곰돌이 푸 등)","short":"미키마우스","unit":"대표 지정","rep":"미키마우스","a1":2.72,"a2":0.125,"bf":-1.548,"eyeFeat":0,"colors1pct":8,"domColor":"파랑","domShare":0.2966,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":9.7,"story":7.7,"y_base_n":32.2639307924945,"y_base_g":12.8166863778088,"y_rec_n":25.6454281540979,"y_rec_g":10.2322330932158,"s_a1":70,"s_bf":0,"s_col":15,"s_base":37.39,"s_rec":35.21,"s_look":37.5,"s_final":37.19,"rank":36,"miss":null},{"no":29,"name":"겨울왕국 — 엘사","short":"엘사","unit":"개별","rep":"엘사","a1":7.22,"a2":0.262,"bf":-0.238,"eyeFeat":1,"colors1pct":5,"domColor":"하늘","domShare":0.8085,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":8.5,"story":7.4,"y_base_n":28.5227046230201,"y_base_g":13.5211267605634,"y_rec_n":19.4033203111279,"y_rec_g":12.9577464788732,"s_a1":0,"s_bf":50,"s_col":85,"s_base":36.88,"s_rec":34.12,"s_look":30.8,"s_final":32.92,"rank":42,"miss":null},{"no":30,"name":"토이스토리 — 우디·버즈","short":"우디·버즈","unit":"대표 지정","rep":"우디 (시범 측정용 — 대표성 비교 전)","a1":4.51,"a2":0.27,"bf":-0.792,"eyeFeat":0,"colors1pct":8,"domColor":"빨강","domShare":0.3881,"ugly":2,"uglyEl":[0,0,0,0,1,0,0],"nar":10,"exp":10,"story":8.3,"y_base_n":71.6257822849573,"y_base_g":19.6078431372549,"y_rec_n":145.437851171714,"y_rec_g":50.9803921568628,"s_a1":30,"s_bf":30,"s_col":30,"s_base":45.37,"s_rec":59.64,"s_look":30,"s_final":37.86,"rank":35,"miss":null},{"no":31,"name":"베이비 요다(그로구) — 스타워즈","short":"그로구","unit":"개별","rep":"그로구","a1":3.87,"a2":0.222,"bf":0.148,"eyeFeat":2,"colors1pct":2,"domColor":"주황","domShare":0.8231,"ugly":3,"uglyEl":[0,0,0,0,1,1,0],"nar":10,"exp":10,"story":8.6,"y_base_n":3.15472111826778,"y_base_g":0,"y_rec_n":23.2707505367503,"y_rec_g":9.80392156862745,"s_a1":50,"s_bf":50,"s_col":85,"s_base":7.69,"s_rec":34.23,"s_look":55.8,"s_final":39.76,"rank":33,"miss":null},{"no":32,"name":"스파이더맨 — 마블","short":"스파이더맨","unit":"개별","rep":"스파이더맨","a1":7.68,"a2":0.424,"bf":1.202,"eyeFeat":2,"colors1pct":5,"domColor":"빨강","domShare":0.4881,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":10,"story":7.5,"y_base_n":156.368370563245,"y_base_g":73.5294117647059,"y_rec_n":4299.66470238911,"y_rec_g":632.352941176471,"s_a1":0,"s_bf":85,"s_col":50,"s_base":62.99,"s_rec":100,"s_look":36.7,"s_final":51.64,"rank":24,"miss":null},{"no":33,"name":"미니언즈 — 유니버설","short":"미니언즈","unit":"개별","rep":"미니언즈","a1":1.98,"a2":0.442,"bf":1.295,"eyeFeat":2,"colors1pct":7,"domColor":"노랑","domShare":0.3029,"ugly":3,"uglyEl":[0,0,0,0,1,0,0],"nar":10,"exp":10,"story":6.4,"y_base_n":85.0577863048742,"y_base_g":17.2113289760349,"y_rec_n":241.952400529898,"y_rec_g":25.0980392156863,"s_a1":100,"s_bf":85,"s_col":15,"s_base":45.91,"s_rec":62.12,"s_look":80.8,"s_final":68.81,"rank":4,"miss":null},{"no":34,"name":"스폰지밥 — 니켈로디언","short":"스폰지밥","unit":"개별","rep":"스폰지밥","a1":1.74,"a2":0.269,"bf":-0.202,"eyeFeat":1,"colors1pct":8,"domColor":"노랑","domShare":0.5025,"ugly":5,"uglyEl":[1,0,0,1,1,1,0],"nar":10,"exp":10,"story":8.2,"y_base_n":67.4581998360718,"y_base_g":50.1408450704225,"y_rec_n":60.0313251461254,"y_rec_g":54.6478873239437,"s_a1":85,"s_bf":50,"s_col":50,"s_base":51.76,"s_rec":51.47,"s_look":67.5,"s_final":61.17,"rank":11,"miss":null},{"no":35,"name":"스누피 — 피너츠","short":"스누피","unit":"개별","rep":"스누피","a1":2.28,"a2":0.073,"bf":-0.63,"eyeFeat":2,"colors1pct":3,"domColor":"흰색","domShare":0.6972,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":9.7,"story":7.3,"y_base_n":79.8160807231586,"y_base_g":28.7883023330825,"y_rec_n":54.6329294083226,"y_rec_g":16.9293624341469,"s_a1":85,"s_bf":30,"s_col":100,"s_base":48.74,"s_rec":42.77,"s_look":69.2,"s_final":60.28,"rank":13,"miss":null},{"no":36,"name":"바비 — 마텔","short":"바비","unit":"개별","rep":"바비","a1":6.81,"a2":0.241,"bf":-0.348,"eyeFeat":1,"colors1pct":5,"domColor":"주황","domShare":0.3813,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":9.7,"story":6.4,"y_base_n":20.201557526453,"y_base_g":0.901408450704225,"y_rec_n":16.5664410714747,"y_rec_g":0,"s_a1":0,"s_bf":50,"s_col":30,"s_base":22.91,"s_rec":17.19,"s_look":21.7,"s_final":21.48,"rank":47,"miss":null},{"no":37,"name":"젤리캣(Jellycat)","short":"젤리캣","unit":"플랫폼형","rep":"젤리캣","a1":2.79,"a2":0.083,"bf":-0.578,"eyeFeat":2,"colors1pct":3,"domColor":"주황","domShare":0.5565,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":null,"exp":8.5,"story":null,"y_base_n":163.234473003929,"y_base_g":5.63380281690141,"y_rec_n":188.554043901748,"y_rec_g":6.76056338028169,"s_a1":70,"s_bf":30,"s_col":50,"s_base":46.96,"s_rec":50.62,"s_look":53.3,"s_final":51.22,"rank":26,"miss":null},{"no":38,"name":"스퀴시멜로우(Squishmallows)","short":"스퀴시멜로우","unit":"플랫폼형","rep":"스퀴시멜로우","a1":1.78,"a2":0.239,"bf":0.831,"eyeFeat":3,"colors1pct":3,"domColor":"빨강","domShare":0.7061,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":null,"exp":2,"story":null,"y_base_n":1.40705120678035,"y_base_g":0,"y_rec_n":0.770466550635692,"y_rec_g":0,"s_a1":100,"s_bf":70,"s_col":100,"s_base":5.51,"s_rec":3.85,"s_look":90,"s_final":56,"rank":19,"miss":null},{"no":39,"name":"레고 미니피규어","short":"레고 미니피규어","unit":"플랫폼형","rep":"레고 미니피규어","a1":4.58,"a2":0.108,"bf":-0.447,"eyeFeat":2,"colors1pct":8,"domColor":"초록","domShare":0.3494,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":null,"exp":1,"story":null,"y_base_n":9.62713189855566,"y_base_g":0,"y_rec_n":7.47990985419586,"y_rec_g":0,"s_a1":30,"s_bf":50,"s_col":15,"s_base":14.63,"s_rec":12.48,"s_look":34.2,"s_final":26.09,"rank":46,"miss":null},{"no":40,"name":"마이 리틀 포니","short":"마이 리틀 포니","unit":"대표 지정","rep":"트와일라잇 스파클 (잠정 — 대표성 비교 전)","a1":2.61,"a2":0.277,"bf":0.435,"eyeFeat":2,"colors1pct":9,"domColor":"회색","domShare":0.3812,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":1,"story":6,"y_base_n":13.8255904971019,"y_base_g":3.94366197183099,"y_rec_n":14.1716761979737,"y_rec_g":5.40845070422535,"s_a1":70,"s_bf":50,"s_col":30,"s_base":24.95,"s_rec":26.8,"s_look":56.7,"s_final":44.2,"rank":31,"miss":null},{"no":41,"name":"미피(Miffy)","short":"미피","unit":"개별","rep":"미피","a1":1.91,"a2":0.068,"bf":-0.061,"eyeFeat":3,"colors1pct":8,"domColor":"흰색","domShare":0.5593,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":8.5,"story":7.2,"y_base_n":76.2390682355403,"y_base_g":32.112676056338,"y_rec_n":71.8183161805938,"y_rec_g":32.6760563380282,"s_a1":100,"s_bf":50,"s_col":50,"s_base":49.05,"s_rec":48.72,"s_look":75,"s_final":64.58,"rank":8,"miss":null},{"no":42,"name":"슈퍼마리오 — 닌텐도","short":"마리오","unit":"개별","rep":"마리오","a1":2.83,"a2":0.225,"bf":-0.431,"eyeFeat":1,"colors1pct":6,"domColor":"빨강","domShare":0.3967,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":10,"story":6.3,"y_base_n":32.0971633240868,"y_base_g":38.1679389312977,"y_rec_n":33.0596562828811,"y_rec_g":34.3511450381679,"s_a1":70,"s_bf":50,"s_col":30,"s_base":44.05,"s_rec":43.48,"s_look":56.7,"s_final":51.55,"rank":25,"miss":null},{"no":43,"name":"소닉 더 헤지혹 — 세가","short":"소닉","unit":"개별","rep":"소닉","a1":3.68,"a2":0.439,"bf":1.28,"eyeFeat":2,"colors1pct":6,"domColor":"파랑","domShare":0.321,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":10,"story":6.3,"y_base_n":29.3891953363305,"y_base_g":95.4198473282443,"y_rec_n":20.7168744486603,"y_rec_g":80.1526717557252,"s_a1":50,"s_bf":85,"s_col":15,"s_base":50.42,"s_rec":46.59,"s_look":55.8,"s_final":53.21,"rank":22,"miss":null},{"no":44,"name":"원신(Genshin Impact) 캐릭터 피규어","short":"원신(페이몬)","unit":"대표 지정","rep":"페이몬 (잠정 — 대표성 비교 전)","a1":4.99,"a2":0.337,"bf":0.748,"eyeFeat":2,"colors1pct":6,"domColor":"흰색","domShare":0.3784,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":8.5,"story":7.4,"y_base_n":136.727672735389,"y_base_g":616.793893129771,"y_rec_n":106.762533346087,"y_rec_g":558.778625954198,"s_a1":30,"s_bf":70,"s_col":30,"s_base":83.67,"s_rec":80.68,"s_look":43.3,"s_final":59.11,"rank":16,"miss":null},{"no":45,"name":"마인크래프트 캐릭터","short":"마인크래프트","unit":"대표 지정","rep":"스티브 (잠정 — 대표성 비교 전)","a1":3.91,"a2":0.247,"bf":-0.317,"eyeFeat":1,"colors1pct":4,"domColor":"주황","domShare":0.476,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":10,"story":5.5,"y_base_n":415.755826929822,"y_base_g":511.450381679389,"y_rec_n":331.410260498039,"y_rec_g":363.358778625954,"s_a1":50,"s_bf":50,"s_col":30,"s_base":100,"s_rec":94.74,"s_look":46.7,"s_final":67.37,"rank":6,"miss":null},{"no":46,"name":"트랜스포머 — 하스브로","short":"트랜스포머","unit":"대표 지정","rep":"(대표성 비교로 결정: 옵티머스 등)","a1":8.08,"a2":null,"bf":null,"eyeFeat":null,"colors1pct":7,"domColor":"파랑","domShare":0.3491,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":null,"story":8,"y_base_n":80.6851011973669,"y_base_g":35.4929577464789,"y_rec_n":73.5133756297603,"y_rec_g":34.3661971830986,"s_a1":0,"s_bf":null,"s_col":15,"s_base":50.17,"s_rec":49.22,"s_look":null,"s_final":null,"rank":null,"miss":"베이비스키마 없음"},{"no":47,"name":"펀코팝(Funko Pop)","short":"펀코팝","unit":"플랫폼형","rep":"펀코팝","a1":1.97,"a2":0.211,"bf":0.685,"eyeFeat":3,"colors1pct":6,"domColor":"주황","domShare":0.5952,"ugly":2,"uglyEl":[0,0,0,0,1,0,0],"nar":null,"exp":1,"story":null,"y_base_n":2.31898217392738,"y_base_g":0,"y_rec_n":3.685636906705,"y_rec_g":0,"s_a1":100,"s_bf":70,"s_col":70,"s_base":6.65,"s_rec":8.36,"s_look":85,"s_final":53.87,"rank":20,"miss":null},{"no":48,"name":"실바니안 패밀리","short":"실바니안","unit":"대표 지정","rep":"초콜릿 토끼 아기(색 v5) / 양 가족 아기(측정 v5.7)","a1":2.07,"a2":0.098,"bf":-0.499,"eyeFeat":2,"colors1pct":7,"domColor":"흰색","domShare":0.3188,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":8.5,"story":8,"y_base_n":76.3931731963304,"y_base_g":12.9577464788732,"y_rec_n":97.3323965772182,"y_rec_g":19.830985915493,"s_a1":100,"s_bf":50,"s_col":15,"s_base":43.63,"s_rec":48.01,"s_look":69.2,"s_final":59.48,"rank":14,"miss":null},{"no":49,"name":"파워레인저","short":"파워레인저","unit":"대표 지정","rep":"MMPR 레드(색 v5) / 다이노 계열 레드(측정 v5.7)","a1":6.77,"a2":null,"bf":null,"eyeFeat":2,"colors1pct":3,"domColor":"빨강","domShare":0.6537,"ugly":1,"uglyEl":[0,0,0,0,0,0,0],"nar":10,"exp":1,"story":6.6,"y_base_n":34.9567911180909,"y_base_g":25.9154929577465,"y_rec_n":26.0470826749185,"y_rec_g":21.6338028169014,"s_a1":0,"s_bf":null,"s_col":85,"s_base":42.17,"s_rec":39.09,"s_look":null,"s_final":null,"rank":null,"miss":"베이비스키마 없음"},{"no":50,"name":"BT21","short":"BT21","unit":"대표 지정","rep":"타타 Tata(색 v5) / 쿠키(측정 v5.7)","a1":1.86,"a2":0.092,"bf":0.064,"eyeFeat":3,"colors1pct":8,"domColor":"빨강","domShare":0.7321,"ugly":2,"uglyEl":[0,0,0,0,1,0,0],"nar":5,"exp":2,"story":8.8,"y_base_n":12.5802011761133,"y_base_g":3.94366197183099,"y_rec_n":10.3066711655265,"y_rec_g":2.25352112676056,"s_a1":100,"s_bf":50,"s_col":100,"s_base":24.54,"s_rec":21.67,"s_look":83.3,"s_final":59.47,"rank":15,"miss":null}];
+
+// 점수표 (코드북 최종2 → 점수표 시트)
+const WEIGHTS = { a1:0.30, bf:0.20, col:0.10, base:0.28, rec:0.12 };
+const BF_STAT = { eye:{mu:0.2174468085, sd:0.0958378081}, feat:{mu:1.7916666667, sd:0.8405933751} };
+const COLOR_CENTER = 72.8; // B 시안 주조색 비중(%)
+const SEARCH_PTS = [[0,0],[1,10],[5,20],[10,30],[25,40],[50,50],[100,60],[200,80],[400,100]]; // 구간 사이 직선 비례
+
+// Excel ROUND와 같은 반올림(0에서 먼 쪽으로)
+function xround(v, d){
+  if(v==null || !isFinite(v)) return null;
+  const p = Math.pow(10, d);
+  return Math.sign(v) * Math.round(Math.abs(v)*p + 1e-9) / p;
+}
+// 등신 점수: d=|등신−2| (소수 2자리), 구간 계단식
+function a1Score(a1){
+  if(a1==null || isNaN(a1)) return null;
+  const d = xround(Math.abs(a1-2), 2);
+  if(d<=0.25) return 100;
+  if(d<=0.5) return 85;
+  if(d<=1) return 70;
+  if(d<=2) return 50;
+  if(d<=3) return 30;
+  if(d<=4) return 15;
+  return 0;
+}
+// 베이비스키마 지수: ((눈/얼굴−μ)/σ + (아기 얼굴 요소 합−μ)/σ)/2 (소수 3자리)
+function bfIndex(a2, eyeFeat){
+  if(a2==null || isNaN(a2) || eyeFeat==null || isNaN(eyeFeat)) return null;
+  return xround(((a2-BF_STAT.eye.mu)/BF_STAT.eye.sd + (eyeFeat-BF_STAT.feat.mu)/BF_STAT.feat.sd)/2, 3);
+}
+// 베이비스키마 점수 (구간 계단식)
+function bfScore(bf){
+  if(bf==null || isNaN(bf)) return null;
+  if(bf>=1.5) return 100;
+  if(bf>=1.0) return 85;
+  if(bf>=0.5) return 70;
+  if(bf>-0.5) return 50;
+  if(bf>-1.0) return 30;
+  if(bf>-1.5) return 15;
+  return 0;
+}
+// 주조색 점수: |비중×100 − 72.8| (소수 2자리), 구간 계단식
+function colScore(share){
+  if(share==null || isNaN(share)) return null;
+  const d = xround(Math.abs(share*100 - COLOR_CENTER), 2);
+  if(d<=5) return 100;
+  if(d<=10) return 85;
+  if(d<=15) return 70;
+  if(d<=25) return 50;
+  if(d<=35) return 30;
+  if(d<=45) return 15;
+  return 0;
+}
+// 검색 환산값(피카츄=100) → 점수: 0→0, 1→10, 5→20, 10→30, 25→40, 50→50, 100→60, 200→80, 400↑→100 (사이 직선 비례)
+function searchScore(y){
+  if(y==null || isNaN(y)) return null;
+  if(y<=0) return 0;
+  if(y>=400) return 100;
+  for(let i=1;i<SEARCH_PTS.length;i++){
+    const x0=SEARCH_PTS[i-1][0], y0=SEARCH_PTS[i-1][1], x1=SEARCH_PTS[i][0], y1=SEARCH_PTS[i][1];
+    if(y<=x1) return y0 + (y1-y0)*(y-x0)/(x1-x0);
+  }
+  return 100;
+}
+// 네이버 50% + 구글 50%
+function avgSearchScore(n, g){
+  if(n==null || g==null) return null;
+  return xround((searchScore(n) + searchScore(g))/2, 2);
+}
+// 외형 종합 (0~100) = (등신 점수×0.30 + 베이비스키마 점수×0.20 + 주조색 점수×0.10) ÷ 0.60
+function lookScore(a1s, bfs, cols){
+  if(a1s==null || bfs==null || cols==null) return null;
+  return xround((a1s*WEIGHTS.a1 + bfs*WEIGHTS.bf + cols*WEIGHTS.col)/(WEIGHTS.a1+WEIGHTS.bf+WEIGHTS.col), 1);
+}
+// 최종 점수 (0~100) = 등신×0.30 + 베이비스키마×0.20 + 주조색×0.10 + 평소 검색×0.28 + 최근 화제성×0.12
+function finalScore(a1s, bfs, cols, base, rec){
+  if(a1s==null || bfs==null || cols==null || base==null || rec==null) return null;
+  return xround(a1s*WEIGHTS.a1 + bfs*WEIGHTS.bf + cols*WEIGHTS.col + base*WEIGHTS.base + rec*WEIGHTS.rec, 2);
+}
+// 수준 이름 (0~100 공통)
+function levelOf(s){
+  if(s==null) return '';
+  if(s>=85) return '매우 높음';
+  if(s>=70) return '높음';
+  if(s>=50) return '보통';
+  if(s>=30) return '낮음';
+  return '매우 낮음';
+}
+
+const UGLY = [
+ ["이빨","이빨이 드러남(뾰족·톱니 포함)"],
+ ["눈","외눈·좌우 크기 다름·충혈·초점 없음"],
+ ["비대칭","얼굴이나 몸이 눈에 띄게 비대칭"],
+ ["입","입 폭이 얼굴 폭의 절반 이상"],
+ ["비율","지나치게 길거나 짧은 팔다리, 기괴한 머리"],
+ ["질감","거칠거나 헝클어진 털·피부, 주름 많음"],
+ ["신체 부위","촉수·여분의 눈이나 팔다리"]
+];
+const ul = document.getElementById('uglyList');
+UGLY.forEach(([t,d],i)=>{
+  const row=document.createElement('label'); row.className='chk';
+  row.innerHTML=`<input type="checkbox" data-ugly="${i}"><span>${t}<small>${d}</small></span>`;
+  ul.appendChild(row);
+});
+
+// z-거리 비교용 통계 (코드북 최종2 50종, 모표준편차)
+const STATS = (()=>{
+  const vals = k => DATA.map(r=>r[k]).filter(v=>typeof v==='number' && !isNaN(v));
+  const mean = a => a.reduce((s,v)=>s+v,0)/a.length;
+  const sd = a => { const m=mean(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)||1; };
+  const a1d = DATA.map(r=> r.a1==null?null:Math.abs(r.a1-2)).filter(v=>v!=null);
+  return {
+    a1d:{m:mean(a1d), s:sd(a1d)},
+    bf:{m:mean(vals('bf')), s:sd(vals('bf'))},
+    colors:{m:mean(vals('colors1pct')), s:sd(vals('colors1pct'))},
+    ugly:{m:mean(vals('ugly')), s:sd(vals('ugly'))},
+    share:{m:mean(vals('domShare')), s:sd(vals('domShare'))}
+  };
+})();
+function zOf(v, st){ return (v==null || isNaN(v)) ? 0 : (v-st.m)/st.s; }
+
+// ---------- 이미지 ----------
+let img=null, pts=[], eyePts=[], facePts=[], mode='a1';
+let lastPixels=null;
+const fileEl=document.getElementById('file'), stage=document.getElementById('stage');
+const ctx = stage.getContext('2d');
+let colorInfo={count:null, share:null, palette:[]};
+
+fileEl.addEventListener('change', e=>{
+  const f=e.target.files && e.target.files[0]; if(!f) return;
+  const fr=new FileReader();
+  fr.onload=()=>{ const im=new Image(); im.onload=()=>{
+    img=im; lastPixels=null;
+    resetGeometry();
+    setMode('a1');
+    drawStage();
+    analyzeImage();
+  }; im.src=fr.result; };
+  fr.readAsDataURL(f);
+});
+
+function resetGeometry(){
+  pts=[]; eyePts=[]; facePts=[];
+  ['top','chin','feet','a1','eye','face','a2'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  refreshReadout();
+}
+function clearModeInputs(m){
+  if(m==='a1'){ ['top','chin','feet','a1'].forEach(id=>document.getElementById(id).value=''); }
+  if(m==='eye'){ document.getElementById('eye').value=''; document.getElementById('a2').value=''; }
+  if(m==='face'){ document.getElementById('face').value=''; document.getElementById('a2').value=''; }
+  refreshReadout();
+}
+function countPts(arr){ return arr.filter(Boolean).length; }
+function modeComplete(m){
+  if(m==='a1') return countPts(pts)>=3;
+  if(m==='eye') return countPts(eyePts)>=2;
+  if(m==='face') return countPts(facePts)>=2;
+  return false;
+}
+function nextIncompleteMode(from){
+  const order = from==='a1' ? ['eye','face'] : from==='eye' ? ['face','a1'] : ['a1','eye'];
+  for(const m of order){ if(!modeComplete(m)) return m; }
+  return null;
+}
+function firstIncompleteMode(){
+  for(const m of ['a1','eye','face']){ if(!modeComplete(m)) return m; }
+  return null;
+}
+function updateGuide(){
+  const el=document.getElementById('modeGuide'); if(!el) return;
+  if(!img){ el.textContent=''; return; }
+  const nA=countPts(pts), nE=countPts(eyePts), nF=countPts(facePts);
+  let t='';
+  if(mode==='a1'){
+    if(nA>=3) t='정수리·턱·발끝 완료 — 다시 바꾸려면 정수리(1/3)를 누르세요';
+    else if(nA===0) t='정수리·턱·발끝 선택 중: 정수리(1/3)를 누르세요';
+    else if(nA===1) t='정수리·턱·발끝 선택 중: 턱(2/3)을 누르세요';
+    else t='정수리·턱·발끝 선택 중: 발끝(3/3)을 누르세요';
+  } else if(mode==='eye'){
+    if(nE>=2) t='눈 폭 완료 — 다시 바꾸려면 한쪽 눈의 왼쪽 끝(1/2)을 누르세요';
+    else if(nE===0) t='눈 폭 선택 중: 한쪽 눈의 왼쪽 끝(1/2)을 누르세요';
+    else t='눈 폭 선택 중: 오른쪽 끝(2/2)을 누르세요';
+  } else {
+    if(nF>=2) t='얼굴 폭 완료 — 다시 바꾸려면 얼굴의 왼쪽 끝(1/2)을 누르세요';
+    else if(nF===0) t='얼굴 폭 선택 중: 얼굴의 왼쪽 끝(1/2)을 누르세요';
+    else t='얼굴 폭 선택 중: 오른쪽 끝(2/2)을 누르세요';
+  }
+  el.textContent=t;
+}
+
+function drawSpan(pair, color, label, below){
+  const ps=pair.filter(Boolean);
+  if(!ps.length) return;
+  ps.forEach(p=>{
+    ctx.beginPath(); ctx.arc(p.x,p.y,4.5,0,Math.PI*2);
+    ctx.fillStyle=color; ctx.fill();
+    ctx.lineWidth=1.6; ctx.strokeStyle='#fff'; ctx.stroke();
+  });
+  ctx.font='bold 11px ui-monospace,monospace';
+  if(ps.length>=2){
+    const x1=Math.min(ps[0].x,ps[1].x), x2=Math.max(ps[0].x,ps[1].x);
+    const y=Math.round((ps[0].y+ps[1].y)/2);
+    ctx.setLineDash([]); ctx.strokeStyle=color; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(x1,y); ctx.lineTo(x2,y); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x1,y-8); ctx.lineTo(x1,y+8);
+    ctx.moveTo(x2,y-8); ctx.lineTo(x2,y+8);
+    ctx.stroke();
+    const txt=`${label} ${Math.round(x2-x1)}`;
+    const tw=ctx.measureText(txt).width;
+    let lx=Math.max(4, Math.min(stage.width-tw-4, (x1+x2)/2 - tw/2));
+    let ly=below ? y+17 : y-7;
+    if(ly<13) ly=y+17;
+    if(ly>stage.height-2) ly=y-7;
+    ctx.fillStyle='rgba(255,255,255,.82)'; ctx.fillRect(lx-3, ly-11, tw+6, 14);
+    ctx.fillStyle=color; ctx.fillText(txt, lx, ly);
+  } else {
+    const p=ps[0];
+    const txt=`${label} (1/2)`;
+    const tw=ctx.measureText(txt).width;
+    let lx=Math.max(4, Math.min(stage.width-tw-4, p.x+8));
+    let ly=below ? p.y+18 : p.y-8;
+    if(ly<13) ly=p.y+18;
+    if(ly>stage.height-2) ly=p.y-8;
+    ctx.fillStyle='rgba(255,255,255,.82)'; ctx.fillRect(lx-3, ly-11, tw+6, 14);
+    ctx.fillStyle=color; ctx.fillText(txt, lx, ly);
+  }
+}
+
+function drawStage(){
+  if(!img) return;
+  document.getElementById('stageWrap').style.display='block';
+  const maxW=Math.min(680, stage.parentElement.clientWidth||360);
+  const scale=Math.min(1, maxW/img.width, 520/img.height);
+  stage.width=Math.round(img.width*scale); stage.height=Math.round(img.height*scale);
+  ctx.clearRect(0,0,stage.width,stage.height);
+  ctx.drawImage(img,0,0,stage.width,stage.height);
+  const y=stage.height;
+  const line=(y,color,label)=>{ ctx.strokeStyle=color; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(stage.width,y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=color; ctx.font='bold 11px ui-monospace,monospace'; ctx.fillText(label,6,Math.max(11,y-4)); };
+  pts.filter(p=>p).forEach((p,i)=>line(p.y, i===0?'#E4572E':i===1?'#C79422':'#20786F', ['정수리','턱','발끝'][i]));
+  drawSpan(eyePts, '#20786F', '눈 폭', true);
+  drawSpan(facePts, '#C79422', '얼굴 폭', false);
+}
+
+let suppressClickUntil = 0;
+stage.addEventListener('click', ev=>{
+  if(!img) return;
+  if(Date.now() < suppressClickUntil) return;
+  const r=stage.getBoundingClientRect();
+  if(!r.width || !r.height) return;
+  let x=(ev.clientX-r.left)*(stage.width/r.width);
+  let y=(ev.clientY-r.top)*(stage.height/r.height);
+  x=Math.max(0, Math.min(stage.width, x));
+  y=Math.max(0, Math.min(stage.height, y));
+  if(mode==='a1'){
+    if(countPts(pts)>=3){ pts=[]; clearModeInputs('a1'); }
+    pts.push({x,y});
+    if(pts.length>=2) syncA1FromPts();
+    if(pts.length>=3){ const nm=nextIncompleteMode('a1'); if(nm) setMode(nm); }
+  } else if(mode==='eye'){
+    if(countPts(eyePts)>=2){ eyePts=[]; clearModeInputs('eye'); }
+    eyePts.push({x,y});
+    if(eyePts.length>=2){ syncA2FromPts(); const nm=nextIncompleteMode('eye'); if(nm) setMode(nm); }
+  } else if(mode==='face'){
+    if(countPts(facePts)>=2){ facePts=[]; clearModeInputs('face'); }
+    facePts.push({x,y});
+    if(facePts.length>=2){ syncA2FromPts(); const nm=nextIncompleteMode('face'); if(nm) setMode(nm); }
+  }
+  drawStage();
+  updateGuide();
+});
+
+let dragging = null;
+function stageCoords(ev){
+  const r=stage.getBoundingClientRect();
+  if(!r.width || !r.height) return null;
+  const x=(ev.clientX-r.left)*(stage.width/r.width);
+  const y=(ev.clientY-r.top)*(stage.height/r.height);
+  return {x: Math.max(0, Math.min(stage.width, x)), y: Math.max(0, Math.min(stage.height, y))};
+}
+function findNearPoint(x, y){
+  const r=stage.getBoundingClientRect();
+  const ratio=stage.width/(r.width||stage.width);
+  const limit=18*ratio;
+  let best=null, bd=Infinity;
+  [['a1',pts],['eye',eyePts],['face',facePts]].forEach(([kind,arr])=>{
+    arr.forEach((p,i)=>{
+      if(!p) return;
+      const d=Math.hypot(p.x-x, p.y-y);
+      if(d<=limit && d<bd){ bd=d; best={kind, index:i}; }
+    });
+  });
+  return best;
+}
+function pointArray(kind){ return kind==='a1'? pts : kind==='eye'? eyePts : facePts; }
+stage.addEventListener('pointerdown', ev=>{
+  if(!img) return;
+  const c=stageCoords(ev); if(!c) return;
+  const hit=findNearPoint(c.x, c.y); if(!hit) return;
+  dragging={kind:hit.kind, index:hit.index, startX:c.x, startY:c.y, moved:false};
+  try{ stage.setPointerCapture(ev.pointerId); }catch(e){}
+  ev.preventDefault();
+});
+stage.addEventListener('pointermove', ev=>{
+  if(!dragging) return;
+  const c=stageCoords(ev); if(!c) return;
+  if(Math.abs(c.x-dragging.startX)+Math.abs(c.y-dragging.startY)>2) dragging.moved=true;
+  pointArray(dragging.kind)[dragging.index]={x:c.x, y:c.y};
+  if(dragging.kind==='a1') syncA1FromPts(); else syncA2FromPts();
+  drawStage(); updateGuide();
+  ev.preventDefault();
+});
+function finishDrag(ev){
+  if(!dragging) return;
+  const moved=dragging.moved;
+  dragging=null;
+  suppressClickUntil=Date.now()+300;
+  try{ stage.releasePointerCapture(ev.pointerId); }catch(e){}
+  if(moved){
+    if(pts.length>=2) syncA1FromPts();
+    syncA2FromPts();
+    drawStage(); updateGuide();
+  }
+}
+stage.addEventListener('pointerup', finishDrag);
+stage.addEventListener('pointercancel', finishDrag);
+
+function setMode(m){
+  mode=m; ['modeA1','modeEye','modeFace'].forEach(id=>document.getElementById(id).setAttribute('aria-pressed', String(id==='mode'+({a1:'A1',eye:'Eye',face:'Face'}[m]))));
+  updateGuide();
+}
+document.getElementById('modeA1').onclick=()=>setMode('a1');
+document.getElementById('modeEye').onclick=()=>setMode('eye');
+document.getElementById('modeFace').onclick=()=>setMode('face');
+document.getElementById('clearPts').onclick=()=>{
+  resetGeometry();
+  setMode('a1');
+  drawStage();
+  const st=document.getElementById('autoStatus');
+  st.hidden=false; st.className='status';
+  st.textContent='점을 지웠어요 · 사진을 눌러 직접 선택하거나 “자동 인식 다시”를 누르세요.';
+};
+document.getElementById('autoAgain').onclick=()=>{
+  if(!img) return;
+  if(!lastPixels) lastPixels=getImagePixels();
+  runAutoRecognition(lastPixels.d, lastPixels.W, lastPixels.H);
+};
+
+function syncA1FromPts(){
+  if(pts.length>=3 && pts[0] && pts[1] && pts[2]){
+    document.getElementById('top').value=Math.round(pts[0].y);
+    document.getElementById('chin').value=Math.round(pts[1].y);
+    document.getElementById('feet').value=Math.round(pts[2].y);
+    recalcA1();
+  } else if(pts.length>=2 && pts[0] && pts[1]){
+    document.getElementById('top').value=Math.round(pts[0].y);
+    document.getElementById('chin').value=Math.round(pts[1].y);
+    recalcA1();
+  }
+}
+function syncA2FromPts(){
+  if(eyePts.length===2) document.getElementById('eye').value=Math.abs(eyePts[0].x-eyePts[1].x).toFixed(1);
+  if(facePts.length===2) document.getElementById('face').value=Math.abs(facePts[0].x-facePts[1].x).toFixed(1);
+  recalcA2();
+}
+function recalcA1(){
+  const t=+document.getElementById('top').value, c=+document.getElementById('chin').value, f=+document.getElementById('feet').value;
+  if(t&&c&&f&&c>t&&f>c){ document.getElementById('a1').value=((f-t)/(c-t)).toFixed(2); }
+  else if(t&&c&&f){ document.getElementById('a1').value=''; }
+  refreshReadout();
+}
+function recalcA2(){
+  const e=+document.getElementById('eye').value, fa=+document.getElementById('face').value;
+  if(e&&fa){ document.getElementById('a2').value=(e/fa).toFixed(3); }
+  refreshReadout();
+}
+['top','chin','feet'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{recalcA1();}));
+document.getElementById('a1').addEventListener('input',refreshReadout);
+['eye','face'].forEach(id=>document.getElementById(id).addEventListener('input',()=>{recalcA2();}));
+document.getElementById('a6').addEventListener('input',refreshReadout);
+document.getElementById('colors').addEventListener('input',refreshReadout);
+
+function refreshReadout(){
+  const a1=parseFloat(document.getElementById('a1').value);
+  const a2=parseFloat(document.getElementById('a2').value);
+  const colors=parseFloat(document.getElementById('colors').value);
+  document.getElementById('roA1').textContent = isNaN(a1)?'–':a1.toFixed(2);
+  document.getElementById('roA2').textContent = isNaN(a2)?'–':a2.toFixed(3);
+  document.getElementById('roCol').textContent = isNaN(colors)?'–':String(colors);
+}
+
+function getImagePixels(){
+  const W=Math.min(320, img.width), H=Math.round(img.height*W/img.width);
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d', {willReadFrequently:true});
+  c.drawImage(img,0,0,W,H);
+  return {W,H,d:c.getImageData(0,0,W,H).data};
+}
+
+function analyzeImage(){
+  if(!img) return;
+  const {W,H,d}=getImagePixels();
+  lastPixels={W,H,d};
+  analyzeColors(d,W,H);
+  runAutoRecognition(d,W,H);
+}
+
+// 색 분석: 배경(투명/모서리색) 제외 → 32단위 양자화 → 면적 1% 이상 색 수
+function analyzeColors(d,W,H){
+  // 배경색 추정: 네 모서리 평균
+  const corners=[[0,0],[W-1,0],[0,H-1],[W-1,H-1]].map(([x,y])=>{const i=(y*W+x)*4; return [d[i],d[i+1],d[i+2],d[i+3]];});
+  const opaque=corners.filter(p=>p[3]>200);
+  const bg = opaque.length? [0,1,2].map(k=>Math.round(opaque.reduce((s,p)=>s+p[k],0)/opaque.length)) : null;
+  const near=(p,q,t)=>Math.abs(p[0]-q[0])<=t&&Math.abs(p[1]-q[1])<=t&&Math.abs(p[2]-q[2])<=t;
+  const bins=new Map(); let total=0;
+  for(let i=0;i<d.length;i+=4){
+    const a=d[i+3]; if(a<128) continue;
+    const p=[d[i],d[i+1],d[i+2]];
+    if(bg && near(p,bg,26)) continue;
+    const key=((p[0]>>5)<<6)|((p[1]>>5)<<3)|(p[2]>>5);
+    const e=bins.get(key)||{n:0,r:0,g:0,b:0};
+    e.n++; e.r+=p[0]; e.g+=p[1]; e.b+=p[2]; bins.set(key,e); total++;
+  }
+  if(!total){ colorInfo={count:null,share:null,palette:[]}; drawPalette(); return; }
+  const arr=[...bins.entries()].map(([k,e])=>({n:e.n, rgb:[Math.round(e.r/e.n),Math.round(e.g/e.n),Math.round(e.b/e.n)],
+    share:e.n/total})).sort((a,b)=>b.n-a.n);
+  const big=arr.filter(x=>x.share>=0.01);
+  colorInfo={count:big.length, share:arr[0].share, palette:arr.slice(0,8)};
+  document.getElementById('colors').value=big.length;
+  document.getElementById('a6').value=arr[0].share.toFixed(2);
+  drawPalette(); refreshReadout();
+}
+function drawPalette(){
+  const el=document.getElementById('palette'); el.innerHTML='';
+  if(!colorInfo.palette.length){ return; }
+  colorInfo.palette.forEach(p=>{
+    const i=document.createElement('i');
+    i.style.width=(p.share*100).toFixed(1)+'%';
+    i.style.background=`rgb(${p.rgb.join(',')})`;
+    i.title=`${(p.share*100).toFixed(1)}%`;
+    el.appendChild(i);
+  });
+}
+
+// ---------- 자동 인식 (정수리·턱·발끝 / 눈 폭 / 얼굴 폭) ----------
+// 전경 마스크: 투명 배경(알파<128) 또는 네 모서리 단색 배경을 경계부터 지워서 만든다.
+function buildFgMask(d,W,H){
+  const corners=[[2,2],[W-3,2],[2,H-3],[W-3,H-3]].map(([cx,cy])=>{
+    const x=Math.max(0,Math.min(W-1,cx)), y=Math.max(0,Math.min(H-1,cy));
+    const i=(y*W+x)*4; return [d[i],d[i+1],d[i+2],d[i+3]];
+  });
+  const mask=new Uint8Array(W*H);
+  let count=0;
+  const transparentN=corners.filter(c=>c[3]<128).length;
+  if(transparentN>=3){
+    for(let i=0;i<W*H;i++){ if(d[i*4+3]>=128){ mask[i]=1; count++; } }
+    const cover=count/(W*H);
+    if(cover<0.01 || cover>0.985) return {error:'캐릭터 영역을 찾지 못했어요.'};
+    return {mask, cover};
+  }
+  const opaque=corners.filter(c=>c[3]>=128);
+  if(opaque.length<3) return {error:'배경을 판단하지 못했어요.'};
+  const bg=[0,1,2].map(k=>Math.round(opaque.reduce((s,c)=>s+c[k],0)/opaque.length));
+  let cornerDev=0;
+  opaque.forEach(c=>[0,1,2].forEach(k=>{ cornerDev=Math.max(cornerDev, Math.abs(c[k]-bg[k])); }));
+  if(cornerDev>38) return {error:'배경이 단색이 아니라서 자동 인식이 어려워요.'};
+  const tol=Math.min(64, Math.max(28, cornerDev+16));
+  const isBg=(i)=>{
+    const j=i*4;
+    if(d[j+3]<128) return true;
+    return Math.abs(d[j]-bg[0])<=tol && Math.abs(d[j+1]-bg[1])<=tol && Math.abs(d[j+2]-bg[2])<=tol;
+  };
+  const bgm=new Uint8Array(W*H);
+  const q=new Int32Array(W*H);
+  let qh=0, qt=0;
+  const push=(i)=>{ if(bgm[i]) return; if(isBg(i)){ bgm[i]=1; q[qt++]=i; } };
+  for(let x=0;x<W;x++){ push(x); push((H-1)*W+x); }
+  for(let y=0;y<H;y++){ push(y*W); push(y*W+W-1); }
+  while(qh<qt){
+    const i=q[qh++], x=i%W, y=(i/W)|0;
+    if(x>0) push(i-1);
+    if(x<W-1) push(i+1);
+    if(y>0) push(i-W);
+    if(y<H-1) push(i+W);
+  }
+  for(let i=0;i<W*H;i++){ if(!bgm[i]){ mask[i]=1; count++; } }
+  const cover=count/(W*H);
+  if(cover<0.01 || cover>0.985) return {error:'캐릭터 영역을 찾지 못했어요.'};
+  return {mask, cover};
+}
+
+// 얼굴 영역(정수리~턱, 중앙부 25~65% 높이)에서 얼굴 바탕과 대비가 큰 어두운 연결 성분 2개를 찾아
+// 한쪽 눈의 좌우 끝을 추정한다. 조건을 만족하는 좌우 대칭 쌍이 없으면 null.
+function detectEyeBlob(d, mask, W, H, topY, chinY, faceL, faceR){
+  const headH=chinY-topY+1, faceW=faceR-faceL+1;
+  if(headH<12 || faceW<8) return null;
+  const lumAt=(i)=>{ const j=i*4; return 0.299*d[j]+0.587*d[j+1]+0.114*d[j+2]; };
+  const xIn0=Math.max(0, Math.round(faceL+faceW*0.08));
+  const xIn1=Math.min(W-1, Math.round(faceR-faceW*0.08));
+  const yIn0=Math.max(0, Math.round(topY+headH*0.08));
+  const yIn1=Math.min(H-1, Math.round(chinY-headH*0.02));
+  if(xIn1-xIn0<4 || yIn1-yIn0<4) return null;
+  // 얼굴 바탕색(머리카락·눈이 적은 얼굴 아래쪽 중앙부)의 대표 밝기를 구해,
+  // 그보다 충분히 어두운 픽셀을 눈 후보로 삼는다.
+  const bx0=Math.max(0, Math.round(faceL+faceW*0.20));
+  const bx1=Math.min(W-1, Math.round(faceR-faceW*0.20));
+  const by0=Math.max(0, Math.round(topY+headH*0.58));
+  const by1=Math.min(H-1, Math.round(chinY-headH*0.03));
+  const baseHist=new Uint32Array(256); let baseTotal=0;
+  for(let y=by0;y<=by1;y++){
+    const off=y*W;
+    for(let x=bx0;x<=bx1;x++){
+      const i=off+x; if(!mask[i]) continue;
+      const L=Math.max(0,Math.min(255,Math.round(lumAt(i))));
+      baseHist[L]++; baseTotal++;
+    }
+  }
+  if(baseTotal<12) return null;
+  let baseL=0, bestCnt=-1;
+  for(let t=0;t<256;t++){
+    const c=baseHist[Math.max(0,t-1)]+baseHist[t]+baseHist[Math.min(255,t+1)];
+    if(c>bestCnt){ bestCnt=c; baseL=t; }
+  }
+  const thr=baseL-Math.max(34, baseL*0.18);
+  if(thr<2) return null; // 얼굴 바탕과 충분히 대비되는 어두운 영역이 없음
+
+  const wx0=Math.max(0, Math.round(faceL+faceW*0.06));
+  const wx1=Math.min(W-1, Math.round(faceR-faceW*0.06));
+  const wy0=yIn0, wy1=yIn1;
+  const bw=wx1-wx0+1, bh=wy1-wy0+1;
+  if(bw<4 || bh<4) return null;
+  const dark=new Uint8Array(bw*bh);
+  let winFg=0, darkCount=0;
+  for(let y=wy0;y<=wy1;y++){
+    const off=y*W, woff=(y-wy0)*bw;
+    for(let x=wx0;x<=wx1;x++){
+      const i=off+x;
+      if(!mask[i]) continue;
+      winFg++;
+      if(lumAt(i)<=thr){ dark[woff+(x-wx0)]=1; darkCount++; }
+    }
+  }
+  if(winFg<20) return null;
+  const darkFrac=darkCount/winFg;
+  if(darkFrac<0.002 || darkFrac>0.75) return null;
+  const seen=new Uint8Array(bw*bh);
+  const stack=new Int32Array(bw*bh);
+  const comps=[];
+  for(let sy=0; sy<bh; sy++){
+    for(let sx=0; sx<bw; sx++){
+      const idx=sy*bw+sx;
+      if(!dark[idx] || seen[idx]) continue;
+      let sp=0; stack[sp++]=idx; seen[idx]=1;
+      let n=0, minX=bw, maxX=-1, minY=bh, maxY=-1, sumX=0, sumY=0, touches=false;
+      while(sp){
+        const cur=stack[--sp];
+        const cy=(cur/bw)|0, cx=cur-cy*bw;
+        n++; sumX+=cx; sumY+=cy;
+        if(cx<minX) minX=cx; if(cx>maxX) maxX=cx;
+        if(cy<minY) minY=cy; if(cy>maxY) maxY=cy;
+        if(cx===0||cx===bw-1||cy===0||cy===bh-1) touches=true;
+        for(let dy=-1;dy<=1;dy++){
+          const ny=cy+dy; if(ny<0||ny>=bh) continue;
+          for(let dx=-1;dx<=1;dx++){
+            if(!dx && !dy) continue;
+            const nx=cx+dx; if(nx<0||nx>=bw) continue;
+            const ni=ny*bw+nx;
+            if(dark[ni] && !seen[ni]){ seen[ni]=1; stack[sp++]=ni; }
+          }
+        }
+      }
+      if(touches) continue; // 머리카락·외곽선에 붙은 조각 제외
+      comps.push({n, w:maxX-minX+1, h:maxY-minY+1,
+        minX:minX+wx0, maxX:maxX+wx0, minY:minY+wy0, maxY:maxY+wy0,
+        cx:sumX/n+wx0, cy:sumY/n+wy0});
+    }
+  }
+  const faceArea=faceW*headH;
+  const band0=topY+headH*0.25, band1=topY+headH*0.65;
+  const cand=comps.filter(c=>{
+    if(c.n < Math.max(3, faceArea*0.00035)) return false;
+    if(c.w*c.h > faceArea*0.10) return false;
+    if(c.w < faceW*0.03 || c.w > faceW*0.32) return false;
+    if(c.h < headH*0.02 || c.h > headH*0.30) return false;
+    const ar=c.w/c.h; if(ar<0.25 || ar>5) return false;
+    if(c.n/(c.w*c.h) < 0.16) return false;
+    if(c.cy < band0 || c.cy > band1) return false;
+    return true;
+  });
+  const faceCenter=(faceL+faceR)/2;
+  let best=null;
+  for(const Lc of cand){
+    if(Lc.cx>=faceCenter) continue;
+    for(const Rc of cand){
+      if(Rc.cx<=faceCenter) continue;
+      const wMax=Math.max(Lc.w,Rc.w), wMin=Math.min(Lc.w,Rc.w);
+      const hMax=Math.max(Lc.h,Rc.h), hMin=Math.min(Lc.h,Rc.h);
+      if(wMax/wMin>2.2 || hMax/hMin>2.2) continue;
+      if(Math.max(Lc.n,Rc.n)/Math.min(Lc.n,Rc.n)>3) continue;
+      const dy=Math.abs(Lc.cy-Rc.cy);
+      if(dy>headH*0.07) continue;
+      const mid=(Lc.cx+Rc.cx)/2;
+      if(Math.abs(mid-faceCenter)>faceW*0.12) continue;
+      const gap=Rc.cx-Lc.cx;
+      if(gap<faceW*0.18 || gap>faceW*0.88) continue;
+      const score=Math.abs(mid-faceCenter)/faceW + dy/headH
+        + Math.abs(Lc.w-Rc.w)/wMax + Math.abs(Lc.h-Rc.h)/hMax
+        - 0.05*((Lc.w+Rc.w)/(2*faceW)); // 대칭 조건이 비슷하면 눈 전체(테두리 포함)에 가까운 넓은 후보를 우선
+      if(!best || score<best.score) best={Lc,Rc,score};
+    }
+  }
+  if(!best) return null;
+  const eye=best.Lc; // 한쪽(화면 왼쪽) 눈의 좌우 끝
+  const y=Math.round((eye.minY+eye.maxY)/2);
+  return {x1:eye.minX, x2:eye.maxX, y};
+}
+
+function runAutoRecognition(d,W,H){
+  resetGeometry();
+  const st=document.getElementById('autoStatus');
+  const showFail=(msg)=>{
+    setMode('a1');
+    st.hidden=false; st.className='status warn';
+    st.textContent='자동 인식 실패 · '+msg+' 사진을 눌러 직접 선택해 주세요.';
+    drawStage();
+  };
+  const fm=buildFgMask(d,W,H);
+  if(fm.error){ showFail(fm.error); return; }
+  const mask=fm.mask;
+
+  const minRowPx=Math.max(2, Math.round(W*0.004));
+  const rowL=new Int32Array(H).fill(-1), rowR=new Int32Array(H).fill(-1), rowN=new Int32Array(H);
+  for(let y=0;y<H;y++){
+    const off=y*W; let l=-1, r=-1, n=0;
+    for(let x=0;x<W;x++){ if(mask[off+x]){ if(l<0) l=x; r=x; n++; } }
+    rowL[y]=l; rowR[y]=r; rowN[y]=n;
+  }
+  let topY=-1, bottomY=-1;
+  for(let y=0;y<H;y++){ if(rowN[y]>=minRowPx){ if(topY<0) topY=y; bottomY=y; } }
+  if(topY<0 || bottomY-topY<10){ showFail('캐릭터 윤곽을 찾지 못했어요.'); return; }
+  const bodyH=bottomY-topY+1;
+  const span=new Float32Array(H), sm=new Float32Array(H);
+  for(let y=topY;y<=bottomY;y++) span[y]=rowN[y]>=minRowPx ? (rowR[y]-rowL[y]+1) : 0;
+  for(let y=topY;y<=bottomY;y++){
+    const a=span[Math.max(topY,y-1)], b=span[y], c=span[Math.min(bottomY,y+1)];
+    sm[y]=a+b+c-Math.min(a,b,c)-Math.max(a,b,c);
+  }
+  const widestIn=(a,b)=>{
+    if(b<a) return -1;
+    let mw=-1; for(let y=a;y<=b;y++) if(sm[y]>mw) mw=sm[y];
+    if(mw<=0) return -1;
+    let first=a; while(first<b && sm[first]<mw-0.5) first++;
+    let last=first; while(last+1<=b && sm[last+1]>=mw-0.5) last++;
+    return Math.round((first+last)/2);
+  };
+  const narrowestIn=(a,b)=>{
+    if(b<a) return -1;
+    let mw=Infinity; for(let y=a;y<=b;y++) if(sm[y]<mw) mw=sm[y];
+    if(mw===Infinity) return -1;
+    let first=a; while(first<b && sm[first]>mw+0.5) first++;
+    let last=first; while(last+1<=b && sm[last+1]<=mw+0.5) last++;
+    return Math.round((first+last)/2);
+  };
+
+  // 1) 상단 15%~60% 구간에서 가장 넓은 행(얼굴 최대 폭)과 그 아래 가장 좁아지는 행(목/턱 경계)
+  const zone0=Math.max(topY, Math.round(topY+bodyH*0.15));
+  const zone1=Math.min(bottomY, Math.round(topY+bodyH*0.60));
+  const zoneHead=(()=>{
+    if(zone1-zone0<2) return null;
+    const fr=widestIn(zone0,zone1); if(fr<0) return null;
+    const fw=sm[fr];
+    const cr=narrowestIn(fr+1,zone1);
+    if(cr<=fr) return null;
+    const cw=sm[cr];
+    return {faceRow:fr, faceW:fw, chinRow:cr, chinW:cw, drop:fw>0?(fw-cw)/fw:0};
+  })();
+  // 2) 머리가 15% 위에 있는 장신 캐릭터: 위에서부터 첫 뚜렷한 봉우리와 그 아래 목 골
+  const topHead=(()=>{
+    const scanEnd=Math.min(bottomY, Math.round(topY+bodyH*0.60));
+    const valleyEnd=Math.min(bottomY, Math.round(topY+bodyH*0.78));
+    let gmax=0; for(let y=topY;y<=scanEnd;y++) if(sm[y]>gmax) gmax=sm[y];
+    if(gmax<=0) return null;
+    for(let y=topY+1; y<scanEnd; y++){
+      if(sm[y]<=0) continue;
+      if(!(sm[y]>=sm[y-1] && sm[y]>sm[y+1])) continue;
+      let a=y; while(a-1>topY && Math.abs(sm[a-1]-sm[y])<=0.5) a--;
+      const pr=Math.round((a+y)/2), pw=sm[pr];
+      if(pw < gmax*0.18) continue;
+      const cr=narrowestIn(pr+1, valleyEnd);
+      if(cr<=pr) continue;
+      const cw=sm[cr], drop=(pw-cw)/pw;
+      const headRatio=(cr-topY)/bodyH;
+      if(drop>=0.15 && headRatio>=0.07 && headRatio<=0.85 && (cr-pr)>=Math.max(2, bodyH*0.01)){
+        return {faceRow:pr, faceW:pw, chinRow:cr, chinW:cw, drop};
+      }
+    }
+    return null;
+  })();
+  let head=null;
+  if(topHead && topHead.drop>=0.15) head=topHead;
+  else if(zoneHead && zoneHead.drop>=0.10) head=zoneHead;
+
+  const sx=stage.width/W, sy=stage.height/H;
+  if(!sx || !sy){ showFail('이미지 표시 크기를 읽지 못했어요.'); return; }
+
+  let okA1=false, okFace=false, okEye=false;
+  let topPt=null, chinPt=null, feetPt=null, facePair=null, eyePair=null;
+  if(head){
+    const fr=head.faceRow;
+    const faceL=rowL[fr], faceR=rowR[fr];
+    const faceW=faceR-faceL+1;
+    let fgL=W, fgR=0;
+    for(let y=topY;y<=bottomY;y++){ if(rowL[y]>=0){ if(rowL[y]<fgL) fgL=rowL[y]; if(rowR[y]>fgR) fgR=rowR[y]; } }
+    if(faceW>=Math.max(4, (fgR-fgL+1)*0.08)){
+      okFace=true;
+      facePair=[{x:faceL*sx, y:fr*sy}, {x:faceR*sx, y:fr*sy}];
+    }
+    const cr=head.chinRow;
+    const headH=cr-topY+1;
+    const chinRatio=(cr-topY)/bodyH;
+    if(cr>fr+1 && cr<=bottomY && chinRatio>=0.07 && chinRatio<=0.85 && head.drop>=0.10){
+      okA1=true;
+      const midX=(y)=>Math.round(((rowL[y]+rowR[y])/2)*sx);
+      topPt={x:midX(topY), y:Math.round(topY*sy)};
+      chinPt={x:midX(cr), y:Math.round(cr*sy)};
+      feetPt={x:midX(bottomY), y:Math.round(bottomY*sy)};
+    }
+    if(okA1 && okFace && headH>=12){
+      const ep=detectEyeBlob(d, mask, W, H, topY, cr, faceL, faceR);
+      if(ep){
+        okEye=true;
+        eyePair=[{x:ep.x1*sx, y:Math.round(ep.y*sy)}, {x:ep.x2*sx, y:Math.round(ep.y*sy)}];
+      }
+    }
+  }
+
+  if(okA1){ pts=[topPt,chinPt,feetPt]; syncA1FromPts(); }
+  if(okEye) eyePts=eyePair;
+  if(okFace) facePts=facePair;
+  if(okEye || okFace) syncA2FromPts();
+
+  const nm=firstIncompleteMode();
+  setMode(nm || 'a1');
+
+  const done=[], need=[];
+  if(okA1) done.push('등신'); else need.push('정수리·턱·발끝(3점)');
+  if(okEye) done.push('눈 폭'); else need.push('눈 폭(2점)');
+  if(okFace) done.push('얼굴 폭'); else need.push('얼굴 폭(2점)');
+  st.hidden=false;
+  if(!need.length){
+    st.className='status ok';
+    st.textContent='자동 인식 완료 · 등신·눈 폭·얼굴 폭을 모두 채웠어요. 값이 다르면 해당 버튼을 누르고 사진을 눌러 다시 찍어 주세요.';
+  } else if(done.length){
+    st.className='status warn';
+    st.textContent=`자동 인식: ${done.join('·')} 완료 · ${need.join(', ')}은 사진에서 직접 눌러 선택해 주세요.`;
+  } else {
+    st.className='status warn';
+    st.textContent=`자동 인식: 항목을 찾지 못했어요 · ${need.join(', ')}을 사진에서 직접 눌러 선택해 주세요.`;
+  }
+  drawStage();
+}
+
+// ---------- 계산 ----------
+function readInputs(){
+  const g=id=>{const v=parseFloat(document.getElementById(id).value); return isNaN(v)?null:v;};
+  const ck=id=>document.getElementById(id).checked?1:0;
+  const a4a=ck('a4a'), a4b=ck('a4b'), a4c=ck('a4c');
+  const eye=g('eye'), face=g('face');
+  const a2=(eye!=null && face!=null && face>0) ? xround(eye/face, 3) : null;
+  const uglyCount=document.querySelectorAll('[data-ugly]:checked').length;
+  const ugly=Math.min(5, 1+uglyCount);
+  const s1=+document.querySelector('#segS1 .btn[aria-pressed=true]').dataset.s1;
+  const ad=+document.querySelector('#segAD .btn[aria-pressed=true]').dataset.ad;
+  return {A1:g('a1'), a2, eye, face, a4a, a4b, a4c, eyeFeat:a4a+a4b+a4c, ugly, uglyCount,
+          A6:g('a6'), colors:g('colors'), S1:s1, AD:ad};
+}
+
+function updateLiveStatus(){
+  const el=document.getElementById('uglyStatus'); if(!el) return;
+  const a4=['a4a','a4b','a4c'].map(id=>document.getElementById(id).checked?1:0).reduce((s,v)=>s+v,0);
+  const u=document.querySelectorAll('[data-ugly]:checked').length;
+  el.textContent=`아기 얼굴 요소 ${a4}/3 · 비호감도 ${Math.min(5,1+u)} (해당 요소 ${u}개${u>=4?' → 최대 5':''})`;
+  el.className='status';
+}
+document.querySelectorAll('#a4a,#a4b,#a4c,[data-ugly]').forEach(cb=>cb.addEventListener('change', updateLiveStatus));
+
+function similarityTop3(v, bf){
+  const vec=[ zOf(v.A1!=null?Math.abs(v.A1-2):null, STATS.a1d), zOf(bf, STATS.bf),
+              zOf(v.colors, STATS.colors), zOf(v.ugly, STATS.ugly), zOf(v.A6, STATS.share) ];
+  if(vec.every(x=>x===0)) return [];
+  return DATA.map(d=>{
+    const dv=[ zOf(d.a1!=null?Math.abs(d.a1-2):null, STATS.a1d), zOf(d.bf, STATS.bf),
+               zOf(d.colors1pct, STATS.colors), zOf(d.ugly, STATS.ugly), zOf(d.domShare, STATS.share) ];
+    const distv=Math.sqrt(dv.reduce((s,x,i)=>s+(x-vec[i])*(x-vec[i]),0));
+    return {...d, distv};
+  }).sort((a,b)=>a.distv-b.distv).slice(0,3);
+}
+
+function compute(){
+  const v=readInputs();
+  const bf=bfIndex(v.a2, v.eyeFeat);
+  const a1s=a1Score(v.A1), bfs=bfScore(bf), cols=colScore(v.A6);
+  const look=lookScore(a1s,bfs,cols);
+  const sims=similarityTop3(v,bf);
+  const simBtn=document.querySelector('#segSim .btn[aria-pressed=true]');
+  const simMode=simBtn? simBtn.dataset.sim : 'similar';
+  let base=null, rec=null, simNote='';
+  if(simMode==='similar'){
+    if(sims.length){
+      base=xround(sims.reduce((s,d)=>s+d.s_base,0)/sims.length, 2);
+      rec=xround(sims.reduce((s,d)=>s+d.s_rec,0)/sims.length, 2);
+      simNote=`닮은 IP 3종(${sims.map(s=>s.short).join(' · ')})의 평소 검색 점수 평균 ${base.toFixed(2)} · 최근 화제성 점수 평균 ${rec.toFixed(2)}을 적용 (가정)`;
+    } else simNote='외형 값을 하나 이상 입력하면 닮은 IP 3종의 평균 검색 점수를 적용합니다.';
+  } else {
+    const b=parseFloat(document.getElementById('simBase').value);
+    const r=parseFloat(document.getElementById('simRec').value);
+    if(!isNaN(b) && !isNaN(r)){
+      base=searchScore(b); rec=searchScore(r);
+      simNote=`평소 환산 ${b} → ${base.toFixed(1)}점 · 최근 환산 ${r} → ${rec.toFixed(1)}점을 적용 (가정)`;
+    } else {
+      simNote='평소·최근 검색 환산값(피카츄=100)을 둘 다 입력하면 최종 점수가 계산됩니다. 예: 100 → 60점';
+    }
+  }
+  const fin=finalScore(a1s,bfs,cols,base,rec);
+  return {v, bf, a1s, bfs, cols, look, sims, simMode, base, rec, fin, simNote};
+}
+
+function barRow(container, name, score, color, note){
+  const el=document.createElement('div'); el.className='bar';
+  const val = score==null ? '–' : (Number.isInteger(score)? String(score) : score.toFixed(1));
+  el.innerHTML=`<span>${name}</span><span class="track"><i style="width:${score==null?0:Math.max(2,Math.min(100,score))}%;background:${color}"></i></span><b>${val}</b>`;
+  if(note) el.title=note;
+  container.appendChild(el);
+}
+
+function render(scroll=true){
+  const r=compute();
+  const res=document.getElementById('result'); res.style.display='block';
+
+  // 외형 종합 (0~100) — 기본으로 크게 표시
+  document.getElementById('lookScore').textContent = r.look==null ? '–' : r.look.toFixed(1);
+  const ring=document.getElementById('ring');
+  const len=314; ring.setAttribute('stroke-dashoffset', String(len - len*(Math.min(100, Math.max(0, r.look||0))/100)));
+  const ll=document.getElementById('lookLevel');
+  ll.textContent = r.look==null ? '값이 부족합니다' : ('수준 · '+levelOf(r.look));
+  ll.className='verdict';
+
+  const lp=document.getElementById('lookPct');
+  if(r.look!=null){
+    const pool=DATA.filter(d=>d.s_look!=null);
+    const higher=pool.filter(d=>d.s_look>r.look).length;
+    const rank=higher+1;
+    lp.textContent=`코드북 ${pool.length}종 외형 종합 중 ${rank}위 · 상위 ${Math.max(1, Math.round(rank/pool.length*100))}%`;
+  } else lp.textContent='등신·베이비스키마·주조색이 모두 있어야 외형 종합 점수가 나옵니다.';
+
+  const lb=document.getElementById('lookBars'); lb.innerHTML='';
+  barRow(lb,'등신', r.a1s, 'var(--coral)', r.v.A1!=null? `${r.v.A1.toFixed(2)}등신 · |d|=${xround(Math.abs(r.v.A1-2),2)}`:'값 없음');
+  barRow(lb,'베이비스키마', r.bfs, 'var(--teal)', r.bf!=null? `BF ${r.bf>=0?'+':''}${r.bf.toFixed(3)} · 아기 얼굴 요소 ${r.v.eyeFeat}/3`:'값 없음');
+  barRow(lb,'주조색', r.cols, 'var(--gold)', r.v.A6!=null? `${(r.v.A6*100).toFixed(1)}% (기준 72.8%)`:'값 없음');
+
+  // 시뮬레이션 패널
+  document.getElementById('simSimilar').hidden = r.simMode!=='similar';
+  document.getElementById('simManual').hidden = r.simMode!=='manual';
+  if(r.simMode==='similar') document.getElementById('simSimilarNote').textContent = r.simNote;
+  else document.getElementById('simManualNote').textContent = r.simNote;
+
+  document.getElementById('finalScore').textContent = r.fin==null ? '–' : r.fin.toFixed(1);
+  const fl=document.getElementById('finalLevel');
+  fl.textContent = r.fin!=null ? ('수준 · '+levelOf(r.fin))
+    : (r.look==null ? '외형 값이 부족합니다' : (r.simMode==='manual' ? '검색 환산값을 입력하세요' : '검색 가정값이 없습니다'));
+  fl.className='verdict';
+
+  const fb=document.getElementById('finalBars'); fb.innerHTML='';
+  barRow(fb,'등신', r.a1s, 'var(--coral)');
+  barRow(fb,'베이비스키마', r.bfs, 'var(--teal)');
+  barRow(fb,'주조색', r.cols, 'var(--gold)');
+  barRow(fb,'평소 검색', r.base, '#7B61FF', r.base==null?'가정값 없음':`가정 점수 ${r.base.toFixed(2)} (×0.28)`);
+  barRow(fb,'최근 화제성', r.rec, '#4B8BDB', r.rec==null?'가정값 없음':`가정 점수 ${r.rec.toFixed(2)} (×0.12)`);
+
+  document.getElementById('totalNote').textContent = (r.fin==null && r.look!=null ? '등신·베이비스키마·주조색·검색 가정값이 모두 있어야 최종 점수가 나옵니다. ' : '')
+    + '최종 = 등신×0.30 + 베이비스키마×0.20 + 주조색×0.10 + 평소 검색×0.28 + 최근 화제성×0.12 · 검색값은 가정·참고값';
+
+  // 닮은 기존 IP Top 3
+  const box=document.getElementById('sims'); box.innerHTML='';
+  if(!r.sims.length){
+    box.innerHTML='<p class="empty">등신·베이비스키마·주조색·색 수 중 하나 이상을 입력하면 닮은 IP를 찾습니다.</p>';
+  } else {
+    r.sims.forEach((s,i)=>{
+      const el=document.createElement('div'); el.className='sim';
+      el.innerHTML=`<span class="rk">${i+1}</span>
+        <span><b>${s.short}</b><small>${s.a1!=null? s.a1.toFixed(2)+'등신':'등신 –'} · BF ${s.bf!=null?(s.bf>=0?'+':'')+s.bf.toFixed(2):'–'} · 색 ${s.colors1pct} · 비호감 ${s.ugly} · 주조색 ${(s.domShare*100).toFixed(0)}%</small></span>
+        <span class="y">평소 ${s.s_base.toFixed(1)}<br>최근 ${s.s_rec.toFixed(1)}</span>`;
+      box.appendChild(el);
+    });
+  }
+
+  // 코드북 최종2 기준 개선 제안
+  const tips=[];
+  if(r.v.A1!=null){
+    const d=xround(Math.abs(r.v.A1-2),2);
+    if(d>1) tips.push(`등신 ${r.v.A1.toFixed(2)} — 2등신과의 차이 ${d.toFixed(2)}로 구간 점수 ${r.a1s}점. 2등신에 가까워지면(|d|≤1) 70점, ≤0.5면 85점, ≤0.25면 100점입니다.`);
+    else if(d>0.25) tips.push(`등신 ${r.v.A1.toFixed(2)} — 2등신과의 차이 ${d.toFixed(2)}로 구간 점수 ${r.a1s}점. ${d<=0.5?'0.25 이내로 줄이면 100점':'0.5 이내로 줄이면 85점'}입니다.`);
+    else tips.push(`등신 ${r.v.A1.toFixed(2)} — 2등신과의 차이 ${d.toFixed(2)}로 최고 구간(100점)입니다.`);
+  } else tips.push('등신을 재지 않았습니다 — 정면 전신 이미지로 정수리·턱·발끝을 찍으면 30% 가중 점수가 채워집니다.');
+  if(r.bf!=null){
+    tips.push(`베이비스키마 지수 ${r.bf>=0?'+':''}${r.bf.toFixed(3)} → ${r.bfs}점. 기준선은 0.5 이상 70점 · 1.0 이상 85점 · 1.5 이상 100점이고, 아기 얼굴 요소는 ${r.v.eyeFeat}/3(넓은 이마·둥글고 넓은 얼굴·작은 코·입)입니다.`);
+  } else tips.push('베이비스키마 지수를 계산할 수 없습니다 — 눈/얼굴 비율(또는 눈·얼굴 폭)과 아기 얼굴 요소 3개를 모두 채워 주세요.');
+  if(r.v.A6!=null){
+    const gap=xround(Math.abs(r.v.A6*100-72.8),2);
+    tips.push(`주조색 비중 ${Math.round(r.v.A6*100)}% — 기준 72.8%와 ${gap.toFixed(1)}%p 차이로 ${r.cols}점. ${gap<=5?'100점 구간입니다.':gap<=15?'±15%p 이내면 70점, ±5%p 이내면 100점입니다.':'한 색이 화면을 더 덮어 72.8%에 가깝게 하면 점수가 올라갑니다.'}`);
+  } else tips.push('주조색 비중을 모르면 사진을 올려 자동 계산하거나 직접 입력하세요.');
+  tips.push(`비호감도 ${r.v.ugly}점 (1 + 해당 요소 ${r.v.uglyCount}개, 최대 5) — 108명 중 기본형을 고르면서 톱니형을 "더 독특하다"고 본 사람이 74명(68.5%)입니다. 눈에 띔과 선호는 다르니, 기괴 요소는 ${r.v.ugly>=3?'유지하되 얼굴 중심에서 떼어 두는 쪽이 안전합니다.':'한두 개 더해도 선호가 크게 떨어지지 않을 수 있습니다.'}`);
+  if(r.v.colors!=null){
+    tips.push(`색 수 ${r.v.colors}개 — 상관분석에서 색 수와 검색 관심도의 관계는 확인되지 않았습니다(ρ=−0.034, p=0.807). 점수 산식에도 색 수는 들어가지 않습니다. (설문 108명에서는 4색 시안 선호 50.9%로 가장 높음)`);
+  }
+  if(r.v.AD===1) tips.push('참고: 신작·노출 강도는 검색 관심도와 양의 관계가 확인됐습니다(ρ=0.426, p=0.001, n=48). 최종 점수 산식 밖의 참고 변수입니다.');
+  const tl=document.getElementById('tips'); tl.innerHTML='';
+  tips.forEach((t,i)=>{ const li=document.createElement('li'); li.innerHTML=`<i>${i+1}</i><span>${t}</span>`; tl.appendChild(li); });
+
+  window.__last = {r};
+  if(scroll) res.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// 세그먼트 버튼
+function bindSeg(sel, cb){
+  const box=document.querySelector(sel); if(!box) return;
+  box.querySelectorAll('.btn').forEach(b=>b.onclick=()=>{
+    box.querySelectorAll('.btn').forEach(x=>x.setAttribute('aria-pressed','false'));
+    b.setAttribute('aria-pressed','true');
+    if(cb) cb();
+  });
+}
+bindSeg('#segS1');
+bindSeg('#segAD');
+bindSeg('#segSim', ()=>{ if(window.__last) render(false); });
+['simBase','simRec'].forEach(id=>document.getElementById(id).addEventListener('input', ()=>{ if(window.__last) render(false); }));
+document.getElementById('calc').onclick=()=>render(true);
+
+// ---------- 코드북 최종2 50종 순위표 ----------
+let cbExpanded=false;
+function cbSortVal(d, key){
+  switch(key){
+    case 'final': return d.s_final;
+    case 'look': return d.s_look;
+    case 'a1': return d.s_a1;
+    case 'bf': return d.s_bf;
+    case 'col': return d.s_col;
+    case 'base': return d.s_base;
+    case 'rec': return d.s_rec;
+    case 'colors': return d.colors1pct;
+    case 'ugly': return d.ugly;
+    default: return null;
+  }
+}
+function renderCodebook(){
+  const q=(document.getElementById('cbSearch').value||'').trim().toLowerCase();
+  const key=document.getElementById('cbSort').value;
+  let rows=DATA.slice();
+  if(q) rows=rows.filter(d=>((d.name||'')+' '+(d.short||'')+' '+(d.domColor||'')+' '+(d.unit||'')).toLowerCase().includes(q));
+  if(key==='name'){
+    rows.sort((a,b)=>a.short.localeCompare(b.short,'ko'));
+  } else {
+    rows.sort((a,b)=>{
+      const va=cbSortVal(a,key), vb=cbSortVal(b,key);
+      const na=(va==null?-Infinity:va), nb=(vb==null?-Infinity:vb);
+      if(nb!==na) return nb-na;
+      return (a.rank==null?99:a.rank)-(b.rank==null?99:b.rank);
+    });
+  }
+  const searching=q.length>0;
+  const showAll=cbExpanded || searching;
+  const shown=showAll ? rows : rows.slice(0,10);
+  const box=document.getElementById('cbList'); box.innerHTML='';
+  if(!shown.length) box.innerHTML='<p class="empty">검색 결과가 없습니다.</p>';
+  shown.forEach(d=>{
+    const el=document.createElement('div'); el.className='cbRow';
+    const detail=(d.name||d.short)+' · 대표: '+(d.rep||'–')
+      +' · 등신 '+(d.a1==null?'–':d.a1)+' · 눈/얼굴 '+(d.a2==null?'–':d.a2)
+      +' · BF '+(d.bf==null?'–':d.bf)+' · 아기 얼굴 요소 '+(d.eyeFeat==null?'–':d.eyeFeat)
+      +' · 색 '+d.colors1pct+'색(주조색 '+d.domColor+' '+((d.domShare*100).toFixed(1))+'%)'
+      +' · 비호감도 '+d.ugly+' · 서사 수준 '+(d.nar==null?'–':d.nar)+' · 신작·노출 '+(d.exp==null?'–':d.exp)
+      +(d.miss?' · 결측: '+d.miss:'');
+    el.innerHTML=`<span class="cbRank">${d.rank==null?'–':d.rank}</span>
+      <span class="cbMain">
+        <b>${d.short}<span class="badge">${d.unit||''}</span></b>
+        <small>외형 ${d.s_look==null?'–':d.s_look.toFixed(1)} · 등신 ${d.s_a1} · 베이비스키마 ${d.s_bf==null?'–':d.s_bf} · 주조색 ${d.s_col} · 평소 ${d.s_base.toFixed(1)} · 최근 ${d.s_rec.toFixed(1)}</small>
+        <small class="cbDetail">${detail}</small>
+      </span>
+      <span class="cbFinal${d.s_final==null?' none':''}">${d.s_final==null?'결측':d.s_final.toFixed(2)}</span>`;
+    el.onclick=()=>el.classList.toggle('open');
+    box.appendChild(el);
+  });
+  document.getElementById('cbToggle').textContent = cbExpanded ? '상위 10종만 보기' : `전체 ${rows.length}종 펼치기`;
+  document.getElementById('cbNote').textContent = (searching ? `검색 결과 ${rows.length}종` : (cbExpanded ? `전체 ${rows.length}종 표시 중` : '상위 10종 표시 중'))
+    + ' · 결측 2종(트랜스포머·파워레인저)은 베이비스키마가 없어 최종 점수 빈칸';
+}
+document.getElementById('cbSearch').addEventListener('input', renderCodebook);
+document.getElementById('cbSort').addEventListener('change', renderCodebook);
+document.getElementById('cbToggle').onclick=()=>{ cbExpanded=!cbExpanded; renderCodebook(); };
+
+// ---------- 기록 (localStorage) ----------
+function loadHist(){
+  const keys=[];
+  for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.startsWith('judge:')) keys.push(k); }
+  keys.sort().reverse();
+  const box=document.getElementById('hist'); box.innerHTML='';
+  if(!keys.length){ box.innerHTML='<p class="empty">아직 판정 기록이 없습니다.</p>'; return; }
+  keys.slice(0,8).forEach(k=>{
+    let o; try{ o=JSON.parse(localStorage.getItem(k)); }catch(e){ return; }
+    const sc = o.look!=null ? o.look : (o.total!=null ? o.total : null);
+    const el=document.createElement('div'); el.className='h';
+    el.innerHTML=`<span>${o.name||'이름 없는 캐릭터'}</span><b>${sc==null?'–':(+sc).toFixed(1)+'점'}${o.final!=null?' · 최종 '+(+o.final).toFixed(1):''}</b>`;
+    el.onclick=()=>restore(o);
+    box.appendChild(el);
+  });
+}
+document.getElementById('save').onclick=()=>{
+  if(!window.__last) render(false);
+  const c=window.__last; if(!c) return;
+  const nm=(document.getElementById('cname')?.value||'').trim();
+  const key='judge:'+new Date().toISOString();
+  const v=c.r.v;
+  localStorage.setItem(key, JSON.stringify({
+    name: nm || ('캐릭터 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})),
+    look: c.r.look, final: c.r.fin, at: key,
+    v: {
+      a1: v.A1, eye: v.eye, face: v.face, a4a: v.a4a, a4b: v.a4b, a4c: v.a4c,
+      uglyArr: [...document.querySelectorAll('[data-ugly]')].map(cb=>cb.checked?1:0),
+      A6: v.A6, colors: v.colors, S1: v.S1, AD: v.AD,
+      simMode: c.r.simMode, simBase: document.getElementById('simBase').value, simRec: document.getElementById('simRec').value
+    }
+  }));
+  loadHist();
+};
+function restore(o){
+  const v=o.v||{};
+  if(v.a1!==undefined){ // 최종2 형식
+    document.getElementById('a1').value = v.a1 ?? '';
+    document.getElementById('eye').value = v.eye ?? '';
+    document.getElementById('face').value = v.face ?? '';
+    document.getElementById('a4a').checked = !!v.a4a;
+    document.getElementById('a4b').checked = !!v.a4b;
+    document.getElementById('a4c').checked = !!v.a4c;
+    const arr = v.uglyArr || [];
+    document.querySelectorAll('[data-ugly]').forEach((cb,i)=>cb.checked=!!arr[i]);
+    document.getElementById('a6').value = v.A6 ?? '';
+    document.getElementById('colors').value = v.colors ?? '';
+    if(v.S1!=null) document.querySelectorAll('#segS1 .btn').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.s1===v.S1)));
+    if(v.AD!=null) document.querySelectorAll('#segAD .btn').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.ad===v.AD)));
+    if(v.simMode) document.querySelectorAll('#segSim .btn').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.sim===v.simMode)));
+    document.getElementById('simBase').value = v.simBase ?? '';
+    document.getElementById('simRec').value = v.simRec ?? '';
+    recalcA2();
+  } else if(v.A1!==undefined){ // 이전(2026-12-16) 기록 호환
+    if(v.A1!=null) document.getElementById('a1').value=v.A1;
+    if(v.A5!=null){ const n=Math.max(0,Math.min(7,(v.A5-1))); document.querySelectorAll('[data-ugly]').forEach((cb,i)=>cb.checked=i<n); }
+    if(v.A6!=null) document.getElementById('a6').value=v.A6;
+    if(v.col!=null) document.getElementById('colors').value=v.col;
+    if(v.S1!=null) document.querySelectorAll('#segS1 .btn').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.s1===v.S1)));
+    if(v.AD!=null) document.querySelectorAll('#segAD .btn').forEach(b=>b.setAttribute('aria-pressed', String(+b.dataset.ad===v.AD)));
+  }
+  updateLiveStatus();
+  refreshReadout(); render(true);
+}
+loadHist();
+refreshReadout();
+updateLiveStatus();
+renderCodebook();
+</script>
+</body>
+</html>
